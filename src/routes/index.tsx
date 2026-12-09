@@ -303,9 +303,9 @@ function Index() {
         <footer className="report-footer">
           <Brand />
           <div className="footer-note">
-            HALO GEMMA 4 26B-A4B HACKATHON
-            <br />
-            Static evidence. Open artifacts. Honest limits.
+            <span>HALO GEMMA 4 26B-A4B HACKATHON</span>
+            <span className="footer-divider" aria-hidden="true" />
+            <span>Static evidence. Open artifacts. Honest limits.</span>
           </div>
         </footer>
       </main>

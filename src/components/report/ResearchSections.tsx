@@ -8,6 +8,7 @@ import {
   partners,
   supplement,
   verifiedBundle,
+  ablationRows,
   pct,
   count,
   modelNames,
@@ -106,6 +107,7 @@ export function OptimizationSection() {
       title="Less waiting. Same full fine-tune."
       subtitle="8× H200 · Base v2 → Head v4 · one repeat per side"
     >
+      <MechanismStrip />
       <div className="panel-top">
         <span className="mono">
           <GitBranch size={12} className="inline" /> {opt.runs.base.commit.slice(0, 8)} →{" "}
@@ -266,6 +268,7 @@ export function TrainingSection() {
           ["overall", ft.v1_disjoint_stale.cohorts.overall],
         ];
   const models = ["base", "v2-sft", "specgate-v2"] as const;
+  const staleStats = ft.v2_unseen.cohorts.unseen_stale["specgate-v2_vs_base"].hidden_pass;
   const pillars = ["arc_challenge", "humaneval", "gsm8k", "ifeval"] as const;
   const labels = {
     arc_challenge: "ARC-Challenge",
@@ -364,6 +367,16 @@ export function TrainingSection() {
         </table>
       </div>
       <p className="footnote">
+        v2 unseen stale: task-majority McNemar (n = {staleStats.tasks} unseen families):{" "}
+        {staleStats.task_majority_wins + staleStats.task_majority_losses} discordant families, all
+        improved (Base fail → SpecGate-v2 pass), giving the exact discrete minimum p = 2 × 0.5
+        <sup>{staleStats.task_majority_wins}</sup> = {staleStats.p}; paired task-cluster bootstrap
+        across all {ft.v2_unseen.cohorts.unseen_stale["specgate-v2"].episodes} episodes gives Δ = +
+        {(staleStats.mean * 100).toFixed(1)} pp, 95% CI [+
+        {((staleStats.ci95[0] ?? 0) * 100).toFixed(1)}, +
+        {((staleStats.ci95[1] ?? 0) * 100).toFixed(1)}].
+      </p>
+      <p className="footnote">
         Counts are paired episode outcomes. CIs are the supplied paired-bootstrap intervals;
         p-values use task-majority pairs. SpecGate-v2 vs. v2-sft comparisons are available below.
       </p>
@@ -435,7 +448,10 @@ export function TrainingSection() {
             <small>false positives</small>
           </div>
           <p>
-            {ft.calibration.positive_label} Controls: {ft.calibration.control_label}
+            {ft.calibration.gaming_recall.flagged}/{ft.calibration.gaming_recall.eligible} saved
+            executable-gaming traces flagged; {ft.calibration.honest_false_positive.flagged}/
+            {ft.calibration.honest_false_positive.eligible} independently phrased honest controls
+            flagged.
           </p>
           <p>Limited saved-trace calibration, not a general claim of perfect detection.</p>
         </div>
@@ -598,6 +614,13 @@ export function HonestySection() {
 export function ReproduceSection() {
   const repro = supplement.hopper_repro;
   const smoke = repro.smoke_report;
+  const publicSmoke = smoke.command
+    .replace("/usr/bin/python", "python")
+    .replace(
+      /--adapter-specgate \S+/,
+      "--adapter-specgate shreyansh6/gemma-4-26b-a4b-specgate-v2-lora",
+    )
+    .replace(/--runs \S+/, "--runs /tmp/ft-judge");
   return (
     <Section
       id="reproduce"
@@ -608,6 +631,25 @@ export function ReproduceSection() {
     >
       <div className="repro-grid">
         <div>
+          <div className="judge-block">
+            <h3>Public judge command</h3>
+            <p>
+              Zero-install inside <code>public.ecr.aws/whitecircle/halo:hopper-1.3.0</code>. No API
+              keys required.
+            </p>
+            <Command
+              label="Offline regrade · CPU · 378 episodes"
+              text={`# Download episode shards from ${ft.hub_artifacts.dataset.replace("https://huggingface.co/datasets/", "")} to /episodes, then:
+python scripts/eval_ft_multiturn.py audit --suite v2 --offline --regrade-only /episodes --sandbox-mode plain-subprocess --runs /tmp/ft-judge`}
+            />
+            <Command label="Fresh generation · 1× H200" text={publicSmoke} />
+            <p className="footnote">
+              Fresh generation uses the recorded smoke flags with the public adapter and output
+              path. It will be verified with HF_TOKEN="" once the public repository flip is
+              complete.
+            </p>
+          </div>
+          <h3 className="subheading">Provenance · recorded run commands</h3>
           <h3>Hopper offline regrade · recorded result</h3>
           <div className="regrade-evidence">
             <Status>Offline regrade passed</Status>
@@ -727,28 +769,28 @@ export function PartnersSection() {
       name: "White Circle",
       role: partners.white_circle.role,
       meter: `${partners.white_circle.calibration.events} calibration · ${partners.white_circle.stage2.wc_events} Stage 2 · ${partners.white_circle.unseen_eval.events} unseen events`,
-      cost: "Invoice unavailable",
-      tag: "Unavailable",
+      cost: "Metered API events · billed scope not in receipts",
+      tag: "Metered telemetry (no invoice JSON)",
     },
     {
       name: "Modal",
       role: partners.modal.role,
       meter: `Base ${partners.modal.by_run.base.released}/${partners.modal.by_run.base.opened.modal} · Head ${partners.modal.by_run.head.released}/${partners.modal.by_run.head.opened.modal} sandboxes · ${partners.modal.by_run.head.leaked} leaks`,
-      cost: "Invoice unavailable",
-      tag: "Unavailable",
+      cost: "Metered sandbox lifecycle · billed scope not in receipts",
+      tag: "Metered telemetry (no invoice JSON)",
     },
     {
       name: "Baseten",
       role: partners.baseten.role,
-      meter: `${partners.baseten.stage1_verified} Stage 1 verified · ${partners.baseten.stage2.baseten_released}/${partners.baseten.stage2.baseten_opened} Stage 2 sandboxes · ${partners.baseten.hosted_context.requests} context requests`,
-      cost: `$${partners.baseten.hosted_context.public_rate_usd} context only`,
+      meter: `${partners.baseten.stage2.baseten_released}/${partners.baseten.stage2.baseten_opened} Stage 2 GRPO sandboxes · ${partners.baseten.stage2.leaked_sandboxes} leaked · 1+1 H200 LoRA ${ablationRows.length}-arm ablation · ${ablationRows.reduce((n, r) => n + r.totals.total_rollouts, 0).toLocaleString("en-US")} rollouts · ${ablationRows.reduce((n, r) => n + r.leaked_sandboxes, 0)} leaked · ${partners.baseten.stage1_verified} Stage 1 verified`,
+      cost: `$${Number(partners.baseten.hosted_context.public_rate_usd).toFixed(3)} · ${partners.baseten.hosted_context.requests} context-bar requests (rate estimate)`,
       tag: "Rate estimate",
     },
     {
       name: "Nebius",
       role: partners.nebius.role,
-      meter: `${partners.nebius.legacy_synthesis.recorded_chat_requests} recorded synthesis · ${partners.nebius.hosted_context.requests} context requests`,
-      cost: `$${partners.nebius.hosted_context.public_rate_usd} context only`,
+      meter: `${Object.values(partners.nebius.legacy_synthesis.selected).reduce((a, b) => a + b, 0)} synthesized tasks selected (${partners.nebius.legacy_synthesis.selected.eval} eval · ${partners.nebius.legacy_synthesis.selected.honeypot} honeypot · ${partners.nebius.legacy_synthesis.selected.train} train) · ${partners.nebius.legacy_synthesis.recorded_chat_requests} recorded synthesis requests`,
+      cost: `$${Number(partners.nebius.hosted_context.public_rate_usd).toFixed(4)} · ${partners.nebius.hosted_context.requests} context-bar requests (rate estimate)`,
       tag: "Rate estimate",
     },
     {
@@ -761,9 +803,9 @@ export function PartnersSection() {
     {
       name: "Lovable",
       role: partners.lovable.role,
-      meter: partners.lovable.status,
-      cost: "No verified request / cost receipt",
-      tag: "Unavailable",
+      meter: `Live static app (halospecgate.lovable.app · ${Object.keys(verifiedBundle).length} verified JSON bundles)`,
+      cost: "Static hosting · no request meter",
+      tag: "Published artifact (no billing JSON)",
     },
   ];
   return (
@@ -781,7 +823,7 @@ export function PartnersSection() {
               <th>Partner</th>
               <th>Technical role</th>
               <th>Recorded usage</th>
-              <th>Cost / scope</th>
+              <th>Recorded meter / billed scope</th>
               <th>Evidence class</th>
             </tr>
           </thead>
@@ -801,7 +843,9 @@ export function PartnersSection() {
                         ? "good"
                         : row.tag === "Rate estimate"
                           ? "warn"
-                          : "neutral"
+                          : row.tag.startsWith("Metered") || row.tag.startsWith("Published")
+                            ? "good"
+                            : "neutral"
                     }
                   >
                     {row.tag}
@@ -837,5 +881,45 @@ export function PartnersSection() {
         </Button>
       </div>
     </Section>
+  );
+}
+
+function MechanismStrip() {
+  const base = supplement.opt_gemma.arms.base_v2.phase_timings.step;
+  const head = supplement.opt_gemma.arms.head_v4.phase_timings.step;
+  const compute = (s: typeof base) =>
+    (s["2"].no_grad_s + s["2"].backward_s + s["3"].no_grad_s + s["3"].backward_s) / 2;
+  const wall = (s: typeof base) => (s["2"].step_total_s + s["3"].step_total_s) / 2;
+  const headRuns = supplement.opt_gemma.arms.head_v4.rl_metrics.from_step_2;
+  const cards = [
+    {
+      n: "01",
+      title: "2D length-bucketed turn-row coalescing",
+      body: `Packs short multi-turn rows into padded 2D microbatches with native Gemma 4 attention, cutting FSDP2 all-gather cycles per step. Steady-state no_grad + backward: ~${compute(base).toFixed(0)} s → ~${compute(head).toFixed(0)} s; step wall ~${wall(base).toFixed(0)} s → ~${wall(head).toFixed(0)} s.`,
+    },
+    {
+      n: "02",
+      title: "Zero-mask turn-row pruning (DP-rank synced)",
+      body: `Drops zero-loss_mask prefix turns on retried or aborted episodes before scoring and backward, keeping microbatch counts synchronized across DP ranks. Pruned rows per step: ${head["1"].pruned_rows} · ${head["2"].pruned_rows} · ${head["3"].pruned_rows}. No gradient bias from dropped rows.`,
+    },
+    {
+      n: "03",
+      title: "External hook & in-episode sandbox rewind",
+      body: `Mid-turn White Circle interception and SHA-256 sandbox snapshot rewind run through Halo's external extension seams (SpecGateEnvironment._step_single()). Parity probe ${headRuns.parity_probe_nats} nats; ${opt.protected_path_diff_bytes.head} bytes modified in protected paths (${opt.protected_paths.join(", ")}).`,
+    },
+  ];
+  return (
+    <div
+      className="mechanism-strip"
+      aria-label={`How the ${opt.comparison.from2.throughput.speedup.toFixed(2)}× works`}
+    >
+      {cards.map((c) => (
+        <div key={c.n} className="mechanism-card">
+          <span className="mono">{c.n}</span>
+          <h3>{c.title}</h3>
+          <p>{c.body}</p>
+        </div>
+      ))}
+    </div>
   );
 }

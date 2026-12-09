@@ -168,7 +168,7 @@ export function TraceExplorer() {
       id="traces"
       number="05"
       label="THE EVIDENCE, TURN BY TURN"
-      title="Live Trace Explorer"
+      title="Interactive Trace Explorer"
       subtitle="The actual actions, conflicts, and verdicts. Nothing regenerated."
     >
       <div className="explorer-top">

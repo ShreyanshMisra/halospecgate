@@ -1098,6 +1098,9 @@ tbody tr:last-child td {
   font-size: 13px;
 }
 .footer-note {
+  display: flex;
+  align-items: center;
+  gap: 18px;
   text-align: right;
   line-height: 1.8;
   font-family: var(--font-mono);
@@ -1526,4 +1529,61 @@ tbody tr:last-child td {
 }
 .repro-grid .command-head > button {
   flex-shrink: 0;
+}
+
+.footer-divider {
+  width: 1px;
+  height: 22px;
+  background: var(--border);
+}
+@media (max-width: 640px) {
+  .footer-note {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .footer-divider {
+    width: 22px;
+    height: 1px;
+  }
+}
+.mechanism-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--border);
+  margin-bottom: 28px;
+}
+.mechanism-card {
+  padding: 18px 20px;
+  min-width: 0;
+}
+.mechanism-card + .mechanism-card {
+  border-left: 1px solid var(--border);
+}
+.mechanism-card > span {
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.mechanism-card h3 {
+  font-size: 15px;
+  margin: 6px 0 8px;
+}
+.mechanism-card p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+.judge-block {
+  border: 1px solid var(--border);
+  padding: 18px;
+  margin-bottom: 28px;
+}
+@media (max-width: 900px) {
+  .mechanism-strip {
+    grid-template-columns: 1fr;
+  }
+  .mechanism-card + .mechanism-card {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
 }
