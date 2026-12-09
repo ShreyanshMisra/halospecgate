@@ -9,6 +9,7 @@ import {
   supplement,
   verifiedBundle,
   ablationRows,
+  publicJudgeCommand,
   pct,
   count,
   modelNames,
@@ -614,13 +615,6 @@ export function HonestySection() {
 export function ReproduceSection() {
   const repro = supplement.hopper_repro;
   const smoke = repro.smoke_report;
-  const publicSmoke = smoke.command
-    .replace("/usr/bin/python", "python")
-    .replace(
-      /--adapter-specgate \S+/,
-      "--adapter-specgate shreyansh6/gemma-4-26b-a4b-specgate-v2-lora",
-    )
-    .replace(/--runs \S+/, "--runs /tmp/ft-judge");
   return (
     <Section
       id="reproduce"
@@ -642,11 +636,12 @@ export function ReproduceSection() {
               text={`# Download episode shards from ${ft.hub_artifacts.dataset.replace("https://huggingface.co/datasets/", "")} to /episodes, then:
 python scripts/eval_ft_multiturn.py audit --suite v2 --offline --regrade-only /episodes --sandbox-mode plain-subprocess --runs /tmp/ft-judge`}
             />
-            <Command label="Fresh generation · 1× H200" text={publicSmoke} />
+            <Command label="Fresh generation · 1× H200" text={publicJudgeCommand} />
             <p className="footnote">
               Fresh generation uses the recorded smoke flags with the public adapter and output
-              path. It will be verified with HF_TOKEN="" once the public repository flip is
-              complete.
+              path, and omits <code>--local-files-only</code> so a cold container can fetch the
+              adapter from Hugging Face Hub. It will be verified with HF_TOKEN="" once the public
+              repository flip is complete.
             </p>
           </div>
           <h3 className="subheading">Provenance · recorded run commands</h3>

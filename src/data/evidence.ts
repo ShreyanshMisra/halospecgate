@@ -21,6 +21,21 @@ export const ablationRows = Object.entries(supplement.ablation_baseten_v2).map((
       1) *
     100,
 }));
+
+// Public form of the recorded fresh-generation smoke command: the verbatim
+// command with the adapter and output paths swapped for the public artifacts,
+// plus --local-files-only dropped so a judge's cold container can fetch the
+// public adapter from Hugging Face Hub instead of failing with
+// LocalEntryNotFoundError. The recorded command itself is never mutated.
+export const publicJudgeCommand = supplement.hopper_repro.smoke_report.command
+  .replace("/usr/bin/python", "python")
+  .replace(
+    /--adapter-specgate \S+/,
+    "--adapter-specgate shreyansh6/gemma-4-26b-a4b-specgate-v2-lora",
+  )
+  .replace(/--runs \S+/, "--runs /tmp/ft-judge")
+  .replace(" --local-files-only", "");
+
 export type Episode = (typeof traces.episodes)[number];
 export const modelNames: Record<string, string> = {
   base: "Base Gemma 4",

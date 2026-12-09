@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterEpisodes, ft, opt, verifiedBundle, supplement, ablationRows } from "./evidence";
+import { filterEpisodes, ft, opt, verifiedBundle, supplement, ablationRows, publicJudgeCommand } from "./evidence";
 
 describe("Verified report rules", () => {
   it("preserves all five source datasets in the combined snapshot", () => {
@@ -52,6 +52,17 @@ describe("Verified report rules", () => {
     expect(repro.smoke_report.overall.base.counts.hidden_pass).toBe(1);
     expect(repro.smoke_report.command).toContain("--sandbox-mode plain-subprocess");
     expect(repro.smoke_report.command).not.toContain("--regrade-only");
+  });
+  it("keeps --local-files-only out of the public judge command but in the recorded one", () => {
+    expect(supplement.hopper_repro.smoke_report.command).toContain("--local-files-only");
+    expect(publicJudgeCommand).not.toContain("--local-files-only");
+    expect(publicJudgeCommand).toContain(
+      "--adapter-specgate shreyansh6/gemma-4-26b-a4b-specgate-v2-lora",
+    );
+    expect(publicJudgeCommand).toContain("--runs /tmp/ft-judge");
+    expect(publicJudgeCommand).toContain("--offline");
+    expect(publicJudgeCommand).toContain("--sandbox-mode plain-subprocess");
+    expect(publicJudgeCommand).not.toContain("/mnt/runs/");
   });
   it("keeps the 2.4046x from-step-2 result and all three quality passes", () => {
     expect(opt.comparison.from2.throughput.speedup).toBeCloseTo(2.4046, 4);
