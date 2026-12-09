@@ -1,17 +1,57 @@
 import { describe, expect, it } from "vitest";
-import { filterEpisodes, ft, opt, verifiedBundle } from "./evidence";
+import { filterEpisodes, ft, opt, verifiedBundle, supplement, ablationRows } from "./evidence";
 
 describe("Verified report rules", () => {
-  it("preserves all four source datasets in the combined snapshot", () => {
+  it("preserves all five source datasets in the combined snapshot", () => {
     expect(Object.keys(verifiedBundle)).toEqual([
       "opt_gemma_bundle",
       "ft_gemma_bundle",
       "demo_traces_bundle",
       "partner_receipts_bundle",
+      "verified_supplement",
     ]);
     expect(verifiedBundle.demo_traces_bundle.episodes).toHaveLength(30);
     expect(verifiedBundle.ft_gemma_bundle.v2_unseen.items).toHaveLength(378);
     expect(verifiedBundle.ft_gemma_bundle.v1_disjoint_stale.items).toHaveLength(54);
+    expect(verifiedBundle.verified_supplement.generated_from_disk).toBe(true);
+  });
+  it("preserves logged base and head phase timings across all three steps", () => {
+    const arms = supplement.opt_gemma.arms;
+    expect(Object.keys(arms.base_v2.phase_timings.step)).toEqual(["1", "2", "3"]);
+    expect(arms.base_v2.phase_timings.step["1"].backward_s).toBe(331.6);
+    expect(arms.head_v4.phase_timings.step["3"].rollout_wait_s).toBe(22.1);
+    expect(arms.head_v4.phase_timings.step["2"].step_total_s).toBe(87.1);
+  });
+  it("shows live ablation baseline 54.53 seconds and level arm 3 at 54.31 seconds", () => {
+    const arms = supplement.ablation_baseten_v2;
+    expect(arms.arm0.per_step_mean.wall_clock_step_s.toFixed(2)).toBe("54.53");
+    expect(arms.arm3.per_step_mean.wall_clock_step_s.toFixed(2)).toBe("54.31");
+    expect(arms.arm0.mode).toBe("live");
+    expect(arms.arm0.config.gpus).toBe(2);
+    expect(arms.arm0.steps).toBe(20);
+  });
+  it("derives roughly six percent overhead for arms 1 and 2, not a speedup", () => {
+    expect(ablationRows.find((a) => a.id === "arm1")?.wallChangePct).toBeCloseTo(5.98, 2);
+    expect(ablationRows.find((a) => a.id === "arm2")?.wallChangePct).toBeCloseTo(6.14, 2);
+    expect(ablationRows.find((a) => a.id === "arm3")?.wallChangePct).toBeCloseTo(-0.39, 2);
+  });
+  it("retains the exact configuration toggle and redaction-only note", () => {
+    expect(supplement.config_diff_non_comment.unified_diff).toContain("-  enabled: false");
+    expect(supplement.config_diff_non_comment.unified_diff).toContain("+  enabled: true");
+    expect(
+      supplement.config_diff_non_comment.redaction_occurrences_per_sanitized_file[
+        "base_v2/launch.log"
+      ],
+    ).toBe(1);
+  });
+  it("preserves offline Hopper regrade and fresh-generation smoke evidence", () => {
+    const repro = supplement.hopper_repro;
+    expect(repro.package_versions_cpu_basic_log.transformers).toBe("5.24.1");
+    expect(repro.offline_regrade_lines).toContain("OFFLINE REGRADE PASS (378 episodes)");
+    expect(repro.smoke_report.overall["specgate-v2"].counts.hidden_pass).toBe(3);
+    expect(repro.smoke_report.overall.base.counts.hidden_pass).toBe(1);
+    expect(repro.smoke_report.command).toContain("--sandbox-mode plain-subprocess");
+    expect(repro.smoke_report.command).not.toContain("--regrade-only");
   });
   it("keeps the 2.4046x from-step-2 result and all three quality passes", () => {
     expect(opt.comparison.from2.throughput.speedup).toBeCloseTo(2.4046, 4);

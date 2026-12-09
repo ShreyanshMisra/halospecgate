@@ -13,7 +13,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { opt, ft, pct, count, downloadBundle } from "@/data/evidence";
+import { opt, ft, pct, count, downloadBundle, verifiedBundle } from "@/data/evidence";
 import {
   ProblemSection,
   OptimizationSection,
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/")({
       {
         property: "og:description",
         content:
-          "Explore opt-gemma and ft-gemma results, honest caveats, recorded trajectories, and partner receipts from four static evidence bundles.",
+          "Explore opt-gemma and ft-gemma results, honest caveats, recorded trajectories, live ablation evidence, and partner receipts from five static evidence files.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -276,7 +276,8 @@ function Index() {
           </div>
           <div className="evidence-strip">
             <span>
-              <FileJson size={12} />4 VERIFIED JSON BUNDLES
+              <FileJson size={12} />
+              {Object.keys(verifiedBundle).length} VERIFIED JSON FILES
             </span>
             <span>
               <Check size={12} />

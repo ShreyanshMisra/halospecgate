@@ -4,4 +4,6 @@
 - [x] Filterable trace browser and turn inspector
 - [x] Supplied reproduction command, partner ledger, and combined JSON export
 - [x] Integrity tests and desktop/mobile flow verification
-- [ ] Additional requested evidence — waiting on uploaded phase logs, source diff, ablation measurements, complete Hopper/smoke/parity commands, and verified version notes; missing items are explicitly labeled in the report.
+- [x] Integrate verified supplement: phase charts, configuration diff, live LoRA ablations, Hopper regrade outcomes, smoke command, and package versions
+- [x] Update five-file export and integrity tests; verify desktop/mobile flows
+- [ ] Complete Hopper container invocation and opt parity command — not present in the supplement; retain explicit evidence limit.

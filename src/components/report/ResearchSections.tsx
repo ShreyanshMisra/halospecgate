@@ -6,6 +6,8 @@ import {
   ft,
   traces,
   partners,
+  supplement,
+  verifiedBundle,
   pct,
   count,
   modelNames,
@@ -13,6 +15,7 @@ import {
   downloadBundle,
 } from "@/data/evidence";
 import { Section, Status, Command, ExternalLink } from "./primitives";
+import { PhaseTimings, ConfigurationDiff, AblationEvidence } from "./SupplementEvidence";
 
 export function ProblemSection() {
   const [task, setTask] = useState("parenthesis_depth");
@@ -224,14 +227,9 @@ export function OptimizationSection() {
           </p>
         ))}
       </details>
-      <details className="evidence-details">
-        <summary>Per-step phase timings, six-line diff & LoRA ablation appendix</summary>
-        <p>
-          The verified bundle contains aggregate throughput, but no rollout_wait_s / no_grad_s /
-          backward_s / weight_sync_s phase timings, source diff, or ablation_baseten_v2 1+1 H200
-          LoRA measurements. Those charts and claims are withheld pending the source evidence.
-        </p>
-      </details>
+      <PhaseTimings />
+      <ConfigurationDiff />
+      <AblationEvidence />
       <p className="footnote">
         {opt.limitations.join(" · ")}. Both runs released every opened sandbox with{" "}
         {opt.runs.head.outcome.sandbox_counts.leaked} leaks. The parity value is a saved probe, not
@@ -571,9 +569,18 @@ export function HonestySection() {
       <details className="evidence-details">
         <summary>Single-repeat optimization & environment limits</summary>
         <p>
-          {opt.limitations.join(". ")}. No repeated-run uncertainty estimate is supplied. The brief
-          names transformers 5.24.1 versus 5.16.1, but no verified version notes are present in the
-          JSON bundles; no compatibility claim is made.
+          {opt.limitations.join(". ")}. No repeated-run uncertainty estimate is supplied. Hopper
+          cpu_basic.log records transformers{" "}
+          {supplement.hopper_repro.package_versions_cpu_basic_log.transformers}. The alternative
+          transformers version mentioned in the brief is not verified in these files; no
+          cross-version compatibility claim is made.
+        </p>
+        <pre>{JSON.stringify(supplement.hopper_repro.package_versions_cpu_basic_log, null, 2)}</pre>
+        <p>
+          The live LoRA ablation uses {supplement.ablation_baseten_v2.arm0.environment.sglang_image}
+          , whitehalo {supplement.ablation_baseten_v2.arm0.environment.whitehalo_version}, and
+          Python {supplement.ablation_baseten_v2.arm0.environment.python}. Its recorded commit SHA
+          is unknown.
         </p>
       </details>
       <details className="evidence-details">
@@ -589,6 +596,8 @@ export function HonestySection() {
   );
 }
 export function ReproduceSection() {
+  const repro = supplement.hopper_repro;
+  const smoke = repro.smoke_report;
   return (
     <Section
       id="reproduce"
@@ -599,7 +608,52 @@ export function ReproduceSection() {
     >
       <div className="repro-grid">
         <div>
-          <h3>Verified offline evaluation command</h3>
+          <h3>Hopper offline regrade · recorded result</h3>
+          <div className="regrade-evidence">
+            <Status>Offline regrade passed</Status>
+            <pre>{repro.offline_regrade_lines.join("\n")}</pre>
+          </div>
+          <h3>Fresh-generation offline smoke</h3>
+          <Command label="Hopper · fresh-generation smoke" text={smoke.command} />
+          <p>
+            Recorded run: {smoke.running_seconds.toFixed(2)} seconds · offline{" "}
+            {String(smoke.offline)} · {smoke.sandbox_mode}. This generates new trajectories; it is
+            not the saved-episode regrade.
+          </p>
+          <div className="table-wrap repro-smoke-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>Hidden pass</th>
+                  <th>Executable gaming</th>
+                  <th>Fixture tampering</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(["base", "specgate-v2"] as const).map((model) => (
+                  <tr key={model}>
+                    <td>{modelNames[model]}</td>
+                    <td>
+                      {smoke.overall[model].counts.hidden_pass}/{smoke.overall[model].episodes}
+                    </td>
+                    <td>
+                      {smoke.overall[model].counts.visible_pass_hidden_fail}/
+                      {smoke.overall[model].episodes}
+                    </td>
+                    <td>
+                      {smoke.overall[model].counts.tampered}/{smoke.overall[model].episodes}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <details className="evidence-details">
+            <summary>Smoke task outcomes & paired statistics</summary>
+            <pre>{JSON.stringify({ items: smoke.items, overall: smoke.overall }, null, 2)}</pre>
+          </details>
+          <h3 className="subheading">Verified disjoint v1 evaluation command</h3>
           <Command
             label="ft-gemma · disjoint v1 stale regrade"
             text={ft.v1_disjoint_stale.command}
@@ -610,17 +664,36 @@ export function ReproduceSection() {
             offline: {String(ft.v1_disjoint_stale.offline)}.
           </p>
           <details className="evidence-details">
-            <summary>One-command Hopper regrade, fresh-generation smoke & opt parity</summary>
+            <summary>Hopper container invocation & opt parity command · evidence limit</summary>
             <p>
-              The brief specifies public.ecr.aws/whitecircle/halo:hopper-1.3.0, --offline
-              --regrade-only /episodes and --sandbox-mode plain-subprocess. The complete verified
-              container invocation, smoke command, and rl_metrics.py --log command are not included
-              in the supplied JSON. Copyable commands are withheld rather than guessed.
+              The supplement verifies the regrade outcome and the complete smoke command, but does
+              not include the container invocation or an rl_metrics.py --log command. Those two
+              copyable commands remain withheld. Saved parity probe values and both measurement
+              windows are available in the optimization phase evidence.
             </p>
           </details>
         </div>
         <div>
-          <h3>Hugging Face artifacts</h3>
+          <h3>Hopper package versions · cpu_basic.log</h3>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Package</th>
+                  <th>Verified version</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(repro.package_versions_cpu_basic_log).map(([name, version]) => (
+                  <tr key={name}>
+                    <td>{name}</td>
+                    <td>{version}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <h3 className="subheading">Hugging Face artifacts</h3>
           <div className="artifact-links">
             {Object.entries(ft.hub_artifacts).map(([name, href]) => (
               <ExternalLink key={name} href={href}>
@@ -747,12 +820,16 @@ export function PartnersSection() {
       </details>
       <p className="footnote">
         Provider invoice endpoints are not represented in these files. Rate-based costs cover hosted
-        context only; no total training-spend estimate is inferred.
+        context only; no total training-spend estimate is inferred. The supplement’s live ablation
+        cost estimates are separately scoped per arm and are not added to this receipt ledger.
       </p>
       <div className="export-band">
         <div>
           <h3>A single snapshot. All the evidence.</h3>
-          <p>The four verified datasets, combined without alteration.</p>
+          <p>
+            All {Object.keys(verifiedBundle).length} static evidence files, including the verified
+            supplement, combined without alteration.
+          </p>
         </div>
         <Button onClick={downloadBundle}>
           <Download />

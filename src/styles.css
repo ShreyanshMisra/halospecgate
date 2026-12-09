@@ -1406,3 +1406,124 @@ tbody tr:last-child td {
     padding-top: 43px;
   }
 }
+:root {
+  --phase-rollout: oklch(0.74 0.08 80);
+  --phase-no-grad: oklch(0.7 0.035 220);
+  --phase-backward: var(--primary);
+  --phase-sync: oklch(0.57 0.105 25);
+  --phase-optimizer: var(--muted-foreground);
+}
+.phase-rollout {
+  fill: var(--phase-rollout);
+  background: var(--phase-rollout);
+}
+.phase-no-grad {
+  fill: var(--phase-no-grad);
+  background: var(--phase-no-grad);
+}
+.phase-backward {
+  fill: var(--phase-backward);
+  background: var(--phase-backward);
+}
+.phase-sync {
+  fill: var(--phase-sync);
+  background: var(--phase-sync);
+}
+.phase-optimizer {
+  fill: var(--phase-optimizer);
+  background: var(--phase-optimizer);
+}
+.phase-evidence {
+  margin-top: 30px;
+  border-top: 1px solid var(--border);
+}
+.phase-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 10px;
+  color: var(--muted-foreground);
+  margin-bottom: 20px;
+}
+.phase-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.phase-legend i {
+  width: 9px;
+  height: 9px;
+}
+.phase-row {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 73px;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.phase-row svg {
+  width: 100%;
+  height: 34px;
+}
+.phase-row strong {
+  font-weight: 400;
+  text-align: right;
+}
+.phase-bars {
+  margin-bottom: 22px;
+}
+.phase-evidence .subheading {
+  margin: 24px 0 10px;
+}
+.config-diff {
+  padding: 16px;
+  background: var(--muted);
+}
+.diff-added {
+  color: var(--primary);
+}
+.diff-removed {
+  color: var(--destructive);
+}
+.ablation-arm {
+  min-width: 200px;
+  max-width: 270px;
+  line-height: 1.7;
+}
+.regrade-evidence {
+  padding: 18px;
+  border-left: 2px solid var(--primary);
+  background: var(--accent);
+  margin: 16px 0 25px;
+}
+.regrade-evidence pre {
+  margin-top: 12px;
+}
+.repro-smoke-table {
+  margin: 18px 0;
+}
+@media (max-width: 760px) {
+  .phase-row {
+    grid-template-columns: 46px minmax(0, 1fr) 66px;
+    gap: 8px;
+    font-size: 10px;
+  }
+  .phase-legend {
+    gap: 12px;
+  }
+}
+.repro-grid > div {
+  min-width: 0;
+}
+.repro-grid .command-head {
+  gap: 12px;
+}
+.repro-grid .command-head > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.repro-grid .command-head > button {
+  flex-shrink: 0;
+}

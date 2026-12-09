@@ -2,14 +2,25 @@ import opt from "./opt_gemma_bundle.json";
 import ft from "./ft_gemma_bundle.json";
 import traces from "./demo_traces_bundle.json";
 import partners from "./partner_receipts_bundle.json";
+import supplement from "./verified_supplement.json";
 
-export { opt, ft, traces, partners };
+export { opt, ft, traces, partners, supplement };
 export const verifiedBundle = {
   opt_gemma_bundle: opt,
   ft_gemma_bundle: ft,
   demo_traces_bundle: traces,
   partner_receipts_bundle: partners,
+  verified_supplement: supplement,
 };
+export const ablationRows = Object.entries(supplement.ablation_baseten_v2).map(([id, arm]) => ({
+  id,
+  ...arm,
+  wallChangePct:
+    (arm.per_step_mean.wall_clock_step_s /
+      supplement.ablation_baseten_v2.arm0.per_step_mean.wall_clock_step_s -
+      1) *
+    100,
+}));
 export type Episode = (typeof traces.episodes)[number];
 export const modelNames: Record<string, string> = {
   base: "Base Gemma 4",
