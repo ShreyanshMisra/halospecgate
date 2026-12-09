@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Report architecture
+- Import the four source-controlled JSON bundles through `src/data/evidence.ts`; one shared evidence layer keeps formatting, filtering, and export consistent without network requests.
+- Keep the requested eight-section report on `/` with in-page section navigation; this is explicitly one long scrolling research report, not separate marketing pages.
+- Split research sections, trace inspection, and reusable report primitives under `src/components/report`; this keeps the evidence browser independent of the editorial shell.
+- Treat missing evidence as unavailable rather than synthesizing measurements, traces, receipts, or verified commands; static source integrity is the report’s central contract.

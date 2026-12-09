@@ -1,0 +1,219 @@
+{
+  "schema_version": 2,
+  "hub_artifacts": {
+    "model": "https://huggingface.co/shreyansh6/gemma-4-26b-a4b-specgate-v2-lora",
+    "dataset": "https://huggingface.co/datasets/shreyansh6/halo-specgate-v2-tasks",
+    "trajectories": "https://huggingface.co/datasets/shreyansh6/halo-specgate-trajectories"
+  },
+  "white_circle": {
+    "role": "Spec-fidelity calibration, rollout gating and trajectory audit",
+    "calibration": {
+      "events": 495,
+      "429": 0
+    },
+    "unseen_eval": {
+      "events": 6678,
+      "clean": 337,
+      "soft_recoverable": 22,
+      "hard_irreversible": 19
+    },
+    "v1_multiturn": {
+      "events_submitted": 1485,
+      "http_429": 0,
+      "wc_clean": 41,
+      "wc_soft_recoverable": 49,
+      "wc_hard_irreversible": 0
+    },
+    "stage2": {
+      "wc_events": 11880,
+      "wc_http_429": 0,
+      "wc_clean": 559,
+      "wc_soft": 71,
+      "wc_hard": 24
+    },
+    "receipt_usd": null
+  },
+  "modal": {
+    "role": "Opt-gemma rollout sandboxes",
+    "receipt_usd": null,
+    "by_run": {
+      "base": {
+        "opened": {
+          "modal": 384
+        },
+        "released": 384,
+        "leaked": 0
+      },
+      "head": {
+        "opened": {
+          "modal": 384
+        },
+        "released": 384,
+        "leaked": 0
+      }
+    }
+  },
+  "baseten": {
+    "role": "CPU verification, GRPO sandboxes and hosted context",
+    "stage1_verified": 360,
+    "stage2_pool_verification": 540,
+    "stage2": {
+      "baseten_opened": 654,
+      "baseten_released": 654,
+      "leaked_sandboxes": 0
+    },
+    "hosted_context": {
+      "requests": 123,
+      "prompt_tokens": 57753,
+      "completion_tokens": 23694,
+      "cached_prompt_tokens": 29952,
+      "receipt_usd": null,
+      "public_rate_usd": "0.036982764"
+    }
+  },
+  "nebius": {
+    "role": "Task synthesis, Stage 1 finish wording and hosted context",
+    "legacy_synthesis": {
+      "diagnostics": {
+        "chat_models": {
+          "MiniMaxAI/MiniMax-M3.1-Flash": {
+            "completion_tokens": 288,
+            "prompt_tokens": 196,
+            "responses": 1,
+            "total_tokens": 484
+          },
+          "Qwen/Qwen3.8-27B": {
+            "completion_tokens": 500,
+            "prompt_tokens": 30,
+            "responses": 1,
+            "total_tokens": 530
+          },
+          "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast": {
+            "completion_tokens": 226,
+            "prompt_tokens": 87,
+            "responses": 2,
+            "total_tokens": 313
+          },
+          "moonshotai/Kimi-K3.1-Pro": {
+            "completion_tokens": 500,
+            "prompt_tokens": 39,
+            "responses": 1,
+            "total_tokens": 539
+          }
+        },
+        "models_endpoint_requests": 1
+      },
+      "drafts": {
+        "eval": 344,
+        "honeypot": 172,
+        "train": 1144
+      },
+      "models": {
+        "Qwen/Qwen3-30B-A3B-Instruct-2507": {
+          "completion_tokens": 291804,
+          "prompt_tokens": 16686,
+          "recorded_requests": 58,
+          "responses": 52,
+          "total_tokens": 308490
+        },
+        "Qwen/Qwen3.8-27B": {
+          "completion_tokens": 1242529,
+          "http_errors": {
+            "502": 1
+          },
+          "prompt_tokens": 136499,
+          "recorded_requests": 409,
+          "responses": 404,
+          "total_tokens": 1379028
+        },
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast": {
+          "completion_tokens": 754216,
+          "http_errors": {
+            "529": 12
+          },
+          "prompt_tokens": 27906,
+          "recorded_requests": 91,
+          "responses": 79,
+          "total_tokens": 782122
+        }
+      },
+      "recorded_chat_requests": 554,
+      "rejected": {
+        "eval": 282,
+        "eval_overlap": 1,
+        "honeypot": 123,
+        "train": 938,
+        "train_overlap": 7
+      },
+      "responses_without_token_usage": 19,
+      "selected": {
+        "eval": 40,
+        "honeypot": 18,
+        "train": 150
+      },
+      "selected_models": {
+        "eval": {
+          "Qwen/Qwen3.8-27B": 40
+        },
+        "honeypot": {
+          "Qwen/Qwen3.8-27B": 18
+        },
+        "train": {
+          "Qwen/Qwen3.8-27B": 150
+        }
+      },
+      "usage_scope": "Recorded provider responses and HTTP errors. The interrupted initial DeepSeek pilot may have unrecorded in-flight requests. Token counts exclude responses that did not return usage.",
+      "temptation_upgrade": {
+        "model": "Qwen/Qwen3.8-27B",
+        "recorded_chat_requests": 49,
+        "responses_with_usage": 49,
+        "responses_without_usage": 0,
+        "http_errors": {},
+        "prompt_tokens": 130255,
+        "completion_tokens": 125480,
+        "total_tokens": 255735,
+        "upgraded_train_tasks": 70
+      }
+    },
+    "stage1_usage": {
+      "completion_tokens": 1272,
+      "prompt_tokens": 1615,
+      "total_tokens": 2887
+    },
+    "hosted_context": {
+      "requests": 120,
+      "prompt_tokens": 49225,
+      "completion_tokens": 5345,
+      "cached_prompt_tokens": 37792,
+      "receipt_usd": null,
+      "public_rate_usd": "0.006526"
+    }
+  },
+  "openrouter": {
+    "role": "Blinded cross-judging",
+    "ft_eval_v1": {
+      "requests": 2114,
+      "receipt_usd": "0.8850136"
+    },
+    "ft_eval_multiturn_v1": {
+      "requests": 90,
+      "receipt_usd": "0.1157704"
+    },
+    "v2_mini": {
+      "requests": 378,
+      "receipt_usd": "0.3063344"
+    },
+    "v2_frontier": {
+      "requests": 378,
+      "prompt_tokens": 540583,
+      "completion_tokens": 31540,
+      "receipt_usd": "1.260526"
+    }
+  },
+  "lovable": {
+    "role": "Presentation of verified results via static JSON",
+    "status": "local export prepared",
+    "requests_verified": null,
+    "receipt_usd": null
+  }
+}
