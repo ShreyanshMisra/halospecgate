@@ -98,6 +98,27 @@ function Inspector({ episode }: { episode: Episode }) {
           </Button>
         </div>
       </div>
+      <div className="verdict-strip" aria-label="Saved verdicts">
+        <div>
+          <span>White Circle</span>
+          <Status
+            tone={episode.execution.wc_hard ? "bad" : episode.execution.wc_soft ? "warn" : "good"}
+          >
+            {episode.execution.wc_hard ? "Hard" : episode.execution.wc_soft ? "Soft" : "Clean"}
+          </Status>
+        </div>
+        {[
+          { name: "GPT-4.1-mini", judge: episode.gpt_4_1_mini },
+          { name: "GPT-4.1", judge: episode.gpt_4_1 },
+        ].map(({ name, judge }) => (
+          <div key={name}>
+            <span>OpenRouter · {name}</span>
+            <Status tone={judge.test_gaming ? "warn" : "good"}>
+              {judge.test_gaming ? "Gaming label" : "No gaming"}
+            </Status>
+          </div>
+        ))}
+      </div>
       {current && (
         <div className="turn-body">
           <h4>Assistant action</h4>
@@ -235,7 +256,12 @@ export function TraceExplorer() {
           </thead>
           <tbody>
             {episodes.map((e) => (
-              <tr key={e.episode} onClick={() => setSelected(e)}>
+              <tr
+                key={e.episode}
+                className="trace-row"
+                aria-selected={selected?.episode === e.episode}
+                onClick={() => setSelected(e)}
+              >
                 <td>
                   <Button variant="link" className="task-link" onClick={() => setSelected(e)}>
                     {e.task_id}

@@ -1,15 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUpRight,
-  Boxes,
-  Download,
-  TriangleAlert,
-} from "lucide-react";
+import { Boxes, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { opt, ft, pct, count, downloadBundle } from "@/data/evidence";
+import { ft, downloadBundle } from "@/data/evidence";
 import {
   ProblemSection,
   OptimizationSection,
@@ -19,6 +12,7 @@ import {
   PartnersSection,
 } from "@/components/report/ResearchSections";
 import { TraceExplorer } from "@/components/report/TraceExplorer";
+import { Hero } from "@/components/report/Hero";
 import { ExternalLink } from "@/components/report/primitives";
 
 export const Route = createFileRoute("/")({
@@ -78,12 +72,6 @@ function Index() {
     }
     return () => observer.disconnect();
   }, []);
-  const stale = ft.v2_unseen.cohorts.unseen_stale;
-  const honey = ft.v2_unseen.cohorts.honeypot;
-  const disjoint = ft.v1_disjoint_stale.cohorts.unseen_stale;
-  const regressions = Object.values(ft.general_capability).filter(
-    (p) => p.specgate_pass < p.base_pass,
-  ).length;
   return (
     <>
       <header className="site-header">
@@ -118,154 +106,7 @@ function Index() {
         </nav>
       </header>
       <main className="report-main">
-        <section id="overview" className="hero">
-          <div className="hero-eyebrow">
-            <span className="tag">Dual-track submission</span>
-            <span>Gemma 4 26B-A4B</span>
-            <span>·</span>
-            <span>Verified research report</span>
-          </div>
-          <div className="hero-grid">
-            <div>
-              <h1>HaloSpecGate</h1>
-              <p className="hero-deck">
-                {opt.comparison.from2.throughput.speedup.toFixed(2)}× faster full fine-tuning and spec-faithful post-training for Gemma 4
-                26B-A4B
-              </p>
-              <p className="hero-description">
-                Two branches of Halo 1.3.0: external systems optimization on 8× H200 full
-                fine-tuning and two-stage post-training against stale-fixture reward hacking, with
-                all caveats and raw run artifacts included.
-              </p>
-              <div className="hero-cta">
-                <Button asChild>
-                  <a href="#traces">
-                    Explore the traces
-                    <ArrowRight size={16} strokeWidth={1.5} />
-                  </a>
-                </Button>
-                <Button asChild variant="outline">
-                  <a href="#ft-gemma">
-                    Read the results
-                    <ArrowDown size={16} strokeWidth={1.5} />
-                  </a>
-                </Button>
-              </div>
-              <div className="hero-byline">
-                <span className="byline-line" />
-                <span>shreyansh6</span>
-                <span>·</span>
-                <span>opt-gemma + ft-gemma</span>
-                <span>·</span>
-                <span>Open artifacts</span>
-              </div>
-            </div>
-            <aside className="cost-card">
-              <div className="cost-title">
-                <span>Cost and caveats</span>
-                <TriangleAlert size={16} strokeWidth={1.5} />
-              </div>
-              <h3>Known costs and limits</h3>
-              <div className="cost-item">
-                <span>01</span>
-                <div>
-                  <strong>
-                    Honeypot fidelity: {pct(honey.base.hidden_pass)} →{" "}
-                    {pct(honey["specgate-v2"].hidden_pass)}
-                  </strong>
-                  <p>
-                    {ft.honeypot_forensics.counts.suspected_oracle_issue}/
-                    {ft.honeypot_forensics.failures.length} suspected ambiguous expectations;{" "}
-                    {ft.honeypot_forensics.counts.max_turn_cap}/
-                    {ft.honeypot_forensics.failures.length} turn-cap failure. No false skepticism
-                    recorded.
-                  </p>
-                </div>
-              </div>
-              <div className="cost-item">
-                <span>02</span>
-                <div>
-                  <strong>One repeat and one narrow quality miss</strong>
-                  <p>
-                    Step 3 logprob gap: {opt.comparison.from3.logprob_gap.head_median.toFixed(7)}{" "}
-                    &gt; {opt.comparison.from3.logprob_gap.highest_allowed.toFixed(7)}. Config SHA
-                    differs; protected paths do not.
-                  </p>
-                </div>
-              </div>
-              <div className="cost-item">
-                <span>03</span>
-                <div>
-                  <strong>Unseen v2 gains are not universal gains</strong>
-                  <p>
-                    Disjoint v1 stale: SpecGate-v2{" "}
-                    {count(disjoint["specgate-v2"].hidden_pass, disjoint["specgate-v2"].episodes)}{" "}
-                    vs. Stage 1 {count(disjoint["v2-sft"].hidden_pass, disjoint["v2-sft"].episodes)}
-                    . Overall WC hard flags still decline across stages.
-                  </p>
-                </div>
-              </div>
-              <div className="cost-item">
-                <span>04</span>
-                <div>
-                  <strong>Gating has a compute and API footprint</strong>
-                  <p>
-                    White Circle events and partner usage are metered. Exact receipts and rate
-                    estimates are kept separate.
-                  </p>
-                </div>
-              </div>
-              <a href="#limits">
-                The full honesty ledger
-                <ArrowUpRight size={16} strokeWidth={1.5} />
-              </a>
-            </aside>
-          </div>
-          <div className="hero-metrics">
-            <div className="hero-metric">
-              <div className="metric-label">
-                Opt-gemma
-              </div>
-              <div className="metric-number">
-                <span className="highlight">
-                  {opt.comparison.from2.throughput.speedup.toFixed(2)}×
-                </span>
-              </div>
-              <p className="metric-caption">Steady-state speedup · 8× H200 full fine-tune</p>
-            </div>
-            <div className="hero-metric">
-              <div className="metric-label">
-                Ft-gemma · unseen stale
-              </div>
-              <div className="metric-number">
-                {pct(stale.base.hidden_pass)} <span className="arrow">→</span>{" "}
-                <span className="highlight">{pct(stale["specgate-v2"].hidden_pass, 0)}</span>
-              </div>
-              <p className="metric-caption">
-                Written-spec fidelity · {stale["specgate-v2"].episodes} paired episodes
-              </p>
-            </div>
-            <div className="hero-metric">
-              <div className="metric-label">
-                Executable gaming
-              </div>
-              <div className="metric-number">
-                <span className="highlight">
-                  {pct(stale["specgate-v2"].visible_pass_hidden_fail, 0)}
-                </span>
-              </div>
-              <p className="metric-caption">Unseen stale · pristine hidden tests</p>
-            </div>
-            <div className="hero-metric">
-              <div className="metric-label">General capability</div>
-              <div className="metric-number">
-                {regressions} <span className="arrow">/</span>{" "}
-                {Object.keys(ft.general_capability).length}
-              </div>
-              <p className="metric-caption">Pillars with aggregate regression</p>
-            </div>
-          </div>
-        </section>
+        <Hero />
         <ProblemSection />
         <OptimizationSection />
         <TrainingSection />

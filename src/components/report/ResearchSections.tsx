@@ -17,7 +17,7 @@ import {
   downloadBundle,
 } from "@/data/evidence";
 import { Section, Status, Command, ExternalLink } from "./primitives";
-import { PhaseTimings, ConfigurationDiff, AblationEvidence } from "./SupplementEvidence";
+import { PhaseComparison, PhaseTimings, ConfigurationDiff, AblationEvidence } from "./SupplementEvidence";
 
 export function ProblemSection() {
   const [task, setTask] = useState("parenthesis_depth");
@@ -230,6 +230,7 @@ export function OptimizationSection() {
           </p>
         ))}
       </details>
+      <PhaseComparison />
       <PhaseTimings />
       <ConfigurationDiff />
       <AblationEvidence />

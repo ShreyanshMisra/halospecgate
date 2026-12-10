@@ -10,6 +10,93 @@ const phases = [
   ["weight_sync_s", "Weight sync", "phase-sync"],
   ["optimizer_s", "Optimizer", "phase-optimizer"],
 ] as const;
+const SCALE_S = 520;
+const keyPhases = new Set(["no_grad_s", "backward_s"]);
+export function PhaseComparison() {
+  const arms = supplement.opt_gemma.arms;
+  const steps = Object.keys(arms.base_v2.phase_timings.step) as Array<
+    keyof typeof arms.base_v2.phase_timings.step
+  >;
+  const ticks = [0, 130, 260, 390, 520];
+  return (
+    <figure className="pc">
+      <div className="pc-head">
+        <h3 className="subheading">Base v2 vs Head v4, step by step</h3>
+        <div className="pc-legend">
+          <span>
+            <i className="pc-key-base" />
+            Backward + no-grad · Base v2
+          </span>
+          <span>
+            <i className="pc-key-head" />
+            Backward + no-grad · Head v4
+          </span>
+          <span>
+            <i className="pc-other" />
+            Rollout wait, weight sync, optimizer
+          </span>
+        </div>
+      </div>
+      <div className="pc-grid">
+        {steps.map((step) => (
+          <div className="pc-step" key={step}>
+            <span className="pc-step-label">Step {step}</span>
+            <div className="pc-pair">
+              {(["base_v2", "head_v4"] as const).map((arm) => {
+                const t = arms[arm].phase_timings.step[step];
+                const core = t.no_grad_s + t.backward_s;
+                let x = 0;
+                return (
+                  <div className="pc-row" key={arm}>
+                    <span>{arm === "base_v2" ? "Base v2" : "Head v4"}</span>
+                    <svg
+                      viewBox={`0 0 ${SCALE_S} 18`}
+                      preserveAspectRatio="none"
+                      role="img"
+                      aria-label={`${arm === "base_v2" ? "Base v2" : "Head v4"} step ${step}: ${t.step_total_s.toFixed(1)} s total, backward plus no-grad ${core.toFixed(1)} s`}
+                    >
+                      <rect className="chart-track" width={SCALE_S} height="18" />
+                      {phases.map(([key, label]) => {
+                        const w = t[key];
+                        const rx = x;
+                        x += w;
+                        const cls = keyPhases.has(key)
+                          ? arm === "base_v2"
+                            ? "pc-key-base"
+                            : "pc-key-head"
+                          : "pc-other";
+                        return (
+                          <rect key={key} className={cls} x={rx} width={w} height="18">
+                            <title>{`${label}: ${w.toFixed(1)} s`}</title>
+                          </rect>
+                        );
+                      })}
+                    </svg>
+                    <span className="mono">
+                      {t.step_total_s.toFixed(1)} s
+                      <small>core {core.toFixed(1)} s</small>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="pc-axis" aria-hidden="true">
+        {ticks.map((tick) => (
+          <span key={tick} style={{ left: `${(tick / SCALE_S) * 100}%` }}>
+            {tick} s
+          </span>
+        ))}
+      </div>
+      <figcaption className="footnote">
+        Logged step totals and phase durations from each arm’s launch.log on one shared 0–520 s
+        scale. “Core” is backward plus no-grad, the phases 2D length-bucketed coalescing targets.
+      </figcaption>
+    </figure>
+  );
+}
 export function PhaseTimings() {
   const [arm, setArm] = useState<"base_v2" | "head_v4">("base_v2");
   const arms = supplement.opt_gemma.arms;
