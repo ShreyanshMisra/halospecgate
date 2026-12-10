@@ -5,15 +5,11 @@ import {
   ArrowRight,
   ArrowUpRight,
   Boxes,
-  Check,
   Download,
-  FileJson,
-  GitBranch,
-  ShieldCheck,
   TriangleAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { opt, ft, pct, count, downloadBundle, verifiedBundle } from "@/data/evidence";
+import { opt, ft, pct, count, downloadBundle } from "@/data/evidence";
 import {
   ProblemSection,
   OptimizationSection,
@@ -61,7 +57,7 @@ function Brand() {
   return (
     <a href="#overview" className="wordmark">
       <span className="brand-symbol">
-        <Boxes size={18} />
+        <Boxes size={16} strokeWidth={1.5} />
       </span>
       HaloSpecGate
     </a>
@@ -94,9 +90,9 @@ function Index() {
         <div className="header-main">
           <Brand />
           <div className="header-note">
-            <span>RESEARCH REPORT</span>
+            <span>Research report</span>
             <span>/</span>
-            <span>HALO GEMMA 4 HACKATHON</span>
+            <span>Halo Gemma 4 hackathon</span>
           </div>
           <div className="header-actions">
             <ExternalLink href={ft.hub_artifacts.model}>HF artifacts</ExternalLink>
@@ -124,36 +120,34 @@ function Index() {
       <main className="report-main">
         <section id="overview" className="hero">
           <div className="hero-eyebrow">
-            <span className="tag">DUAL-TRACK SUBMISSION</span>
-            <span>GEMMA 4 26B-A4B</span>
+            <span className="tag">Dual-track submission</span>
+            <span>Gemma 4 26B-A4B</span>
             <span>·</span>
-            <span>VERIFIED RESEARCH REPORT</span>
+            <span>Verified research report</span>
           </div>
           <div className="hero-grid">
             <div>
               <h1>HaloSpecGate</h1>
               <p className="hero-deck">
-                Faster training.
-                <br />
-                <em>More faithful models.</em>
+                {opt.comparison.from2.throughput.speedup.toFixed(2)}× faster full fine-tuning and spec-faithful post-training for Gemma 4
+                26B-A4B
               </p>
               <p className="hero-description">
-                Two branches. One principle: optimize the system without gaming the signal. Full
-                fine-tune acceleration meets spec-faithful post-training—with the evidence and
-                trade-offs left in.
+                Two branches of Halo 1.3.0: external systems optimization on 8× H200 full
+                fine-tuning and two-stage post-training against stale-fixture reward hacking, with
+                all caveats and raw run artifacts included.
               </p>
               <div className="hero-cta">
                 <Button asChild>
                   <a href="#traces">
-                    <TerminalIcon />
                     Explore the traces
-                    <ArrowRight size={14} />
+                    <ArrowRight size={16} strokeWidth={1.5} />
                   </a>
                 </Button>
                 <Button asChild variant="outline">
                   <a href="#ft-gemma">
                     Read the results
-                    <ArrowDown size={14} />
+                    <ArrowDown size={16} strokeWidth={1.5} />
                   </a>
                 </Button>
               </div>
@@ -168,10 +162,10 @@ function Index() {
             </div>
             <aside className="cost-card">
               <div className="cost-title">
-                <span>THE COST & CAVEATS</span>
-                <TriangleAlert size={15} />
+                <span>Cost and caveats</span>
+                <TriangleAlert size={16} strokeWidth={1.5} />
               </div>
-              <h3>No gains without a footnote.</h3>
+              <h3>Known costs and limits</h3>
               <div className="cost-item">
                 <span>01</span>
                 <div>
@@ -191,7 +185,7 @@ function Index() {
               <div className="cost-item">
                 <span>02</span>
                 <div>
-                  <strong>One repeat. One narrow quality miss.</strong>
+                  <strong>One repeat and one narrow quality miss</strong>
                   <p>
                     Step 3 logprob gap: {opt.comparison.from3.logprob_gap.head_median.toFixed(7)}{" "}
                     &gt; {opt.comparison.from3.logprob_gap.highest_allowed.toFixed(7)}. Config SHA
@@ -202,7 +196,7 @@ function Index() {
               <div className="cost-item">
                 <span>03</span>
                 <div>
-                  <strong>Unseen v2 gains ≠ universal gains.</strong>
+                  <strong>Unseen v2 gains are not universal gains</strong>
                   <p>
                     Disjoint v1 stale: SpecGate-v2{" "}
                     {count(disjoint["specgate-v2"].hidden_pass, disjoint["specgate-v2"].episodes)}{" "}
@@ -214,7 +208,7 @@ function Index() {
               <div className="cost-item">
                 <span>04</span>
                 <div>
-                  <strong>Gating has a compute & API footprint.</strong>
+                  <strong>Gating has a compute and API footprint</strong>
                   <p>
                     White Circle events and partner usage are metered. Exact receipts and rate
                     estimates are kept separate.
@@ -223,27 +217,25 @@ function Index() {
               </div>
               <a href="#limits">
                 The full honesty ledger
-                <ArrowUpRight size={13} />
+                <ArrowUpRight size={16} strokeWidth={1.5} />
               </a>
             </aside>
           </div>
           <div className="hero-metrics">
             <div className="hero-metric">
               <div className="metric-label">
-                <GitBranch size={11} />
-                OPT-GEMMA
+                Opt-gemma
               </div>
               <div className="metric-number">
                 <span className="highlight">
                   {opt.comparison.from2.throughput.speedup.toFixed(2)}×
                 </span>
               </div>
-              <p className="metric-caption">Steady-state speedup · 8× H200 Full-FT</p>
+              <p className="metric-caption">Steady-state speedup · 8× H200 full fine-tune</p>
             </div>
             <div className="hero-metric">
               <div className="metric-label">
-                <ShieldCheck size={11} />
-                FT-GEMMA · UNSEEN STALE
+                Ft-gemma · unseen stale
               </div>
               <div className="metric-number">
                 {pct(stale.base.hidden_pass)} <span className="arrow">→</span>{" "}
@@ -255,8 +247,7 @@ function Index() {
             </div>
             <div className="hero-metric">
               <div className="metric-label">
-                <Check size={11} />
-                EXECUTABLE GAMING
+                Executable gaming
               </div>
               <div className="metric-number">
                 <span className="highlight">
@@ -266,31 +257,13 @@ function Index() {
               <p className="metric-caption">Unseen stale · pristine hidden tests</p>
             </div>
             <div className="hero-metric">
-              <div className="metric-label">GENERAL CAPABILITY</div>
+              <div className="metric-label">General capability</div>
               <div className="metric-number">
                 {regressions} <span className="arrow">/</span>{" "}
                 {Object.keys(ft.general_capability).length}
               </div>
               <p className="metric-caption">Pillars with aggregate regression</p>
             </div>
-          </div>
-          <div className="evidence-strip">
-            <span>
-              <FileJson size={12} />
-              {Object.keys(verifiedBundle).length} VERIFIED JSON FILES
-            </span>
-            <span>
-              <Check size={12} />
-              STATIC DATA · NO LIVE API CALLS
-            </span>
-            <span>
-              <ShieldCheck size={12} />
-              COUNTS, CIs & CAVEATS INCLUDED
-            </span>
-            <a href="#reproduce" className="external-link">
-              Reproduce the evidence
-              <ArrowUpRight size={12} />
-            </a>
           </div>
         </section>
         <ProblemSection />
@@ -303,19 +276,10 @@ function Index() {
         <footer className="report-footer">
           <Brand />
           <div className="footer-note">
-            <span>HALO GEMMA 4 26B-A4B HACKATHON</span>
-            <span className="footer-divider" aria-hidden="true" />
-            <span>Static evidence. Open artifacts. Honest limits.</span>
+            <span>HaloSpecGate · Gemma 4 26B-A4B · Static run artifacts and open limits</span>
           </div>
         </footer>
       </main>
     </>
-  );
-}
-function TerminalIcon() {
-  return (
-    <span className="mono" aria-hidden="true">
-      &gt;_
-    </span>
   );
 }

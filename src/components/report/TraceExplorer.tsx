@@ -75,7 +75,7 @@ function Inspector({ episode }: { episode: Episode }) {
       </div>
       <div className="turn-toolbar">
         <span>
-          <Terminal size={15} /> Turn {turn + 1} / {episode.turns.length}
+          <Terminal size={16} strokeWidth={1.5} /> Turn {turn + 1} / {episode.turns.length}
         </span>
         <div>
           <Button
@@ -111,7 +111,7 @@ function Inspector({ episode }: { episode: Episode }) {
         <pre>{episode.solution}</pre>
       </details>
       <div className="integrity">
-        <ShieldCheck size={18} />
+        <ShieldCheck size={16} strokeWidth={1.5} />
         <div>
           <strong>
             SHA-256 test integrity ·{" "}
@@ -167,13 +167,13 @@ export function TraceExplorer() {
     <Section
       id="traces"
       number="05"
-      label="THE EVIDENCE, TURN BY TURN"
-      title="Interactive Trace Explorer"
-      subtitle="The actual actions, conflicts, and verdicts. Nothing regenerated."
+      label="The evidence, turn by turn"
+      title="Interactive trace explorer"
+      subtitle={`Inspect ${traces.episodes.length} saved episodes turn by turn — static run artifacts, no live model calls`}
     >
       <div className="explorer-top">
         <div className="trace-search">
-          <Search size={16} />
+          <Search size={16} strokeWidth={1.5} />
           <input
             aria-label="Search task IDs"
             placeholder="Search task ID…"
@@ -217,7 +217,7 @@ export function TraceExplorer() {
           {episodes.length} / {traces.episodes.length} saved traces
         </span>
         <span>
-          Task-ID order <ArrowRight size={12} />
+          Task-ID order <ArrowRight size={16} strokeWidth={1.5} />
         </span>
       </div>
       <div className="table-wrap trace-table">
@@ -269,7 +269,7 @@ export function TraceExplorer() {
         </table>
         {episodes.length === 0 && (
           <div className="empty-state">
-            <Search size={24} />
+            <Search size={16} strokeWidth={1.5} />
             <h3>No matching saved traces</h3>
             <p>The supplied trace bundle includes stale and honeypot cohorts only.</p>
             <Button
@@ -313,5 +313,5 @@ export function TraceExplorer() {
   );
 }
 function ArrowUpRightIcon() {
-  return <ArrowRight size={14} />;
+  return <ArrowRight size={16} strokeWidth={1.5} />;
 }

@@ -24,7 +24,7 @@ export function PhaseTimings() {
   return (
     <div className="phase-evidence">
       <div className="panel-top">
-        <h3 className="subheading">Inside each training step.</h3>
+        <h3 className="subheading">Per-step phase breakdown</h3>
         <div className="segmented">
           <Button
             variant="ghost"
@@ -210,7 +210,7 @@ export function AblationEvidence() {
         not invoices. Every arm reports zero sandbox leaks; commit SHA is recorded as unknown.
       </p>
       <div className="notice">
-        <strong>Shadow audit is not evidence of perfect detection.</strong>
+        <strong>Shadow audit is not evidence of perfect detection</strong>
         <p>
           Arm 3: {full.shadow.shadow_audits} audits, {full.shadow.shadow_flagged} flagged. Saved
           estimated FPR: {full.shadow.estimated_fpr}, interval [{full.shadow.fpr_ci_low},{" "}

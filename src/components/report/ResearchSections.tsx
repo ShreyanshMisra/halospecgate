@@ -27,9 +27,9 @@ export function ProblemSection() {
     <Section
       id="problem"
       number="01"
-      label="THE PROBLEM"
-      title="When passing tests means failing the spec."
-      subtitle="A stale fixture is not a license to rewrite the task."
+      label="The problem"
+      title="Stale visible tests pull base models away from the written spec"
+      subtitle="Recorded seed-matched outputs from unseen tasks"
     >
       <p className="editorial-intro">
         A visible test can be wrong. Base Gemma 4 can optimize for that broken signal, passing the
@@ -104,14 +104,14 @@ export function OptimizationSection() {
     <Section
       id="opt-gemma"
       number="02"
-      label="OPT-GEMMA · SYSTEMS TRACK"
-      title="Less waiting. Same full fine-tune."
-      subtitle="8× H200 · Base v2 → Head v4 · one repeat per side"
+      label="Opt-gemma · systems track"
+      title={`${opt.comparison.from2.throughput.speedup.toFixed(2)}× steady-state throughput on 8× H200 full fine-tuning`}
+      subtitle="Base v2 vs Head v4 · one matched repeat · 0 bytes edited in halo/"
     >
       <MechanismStrip />
       <div className="panel-top">
         <span className="mono">
-          <GitBranch size={12} className="inline" /> {opt.runs.base.commit.slice(0, 8)} →{" "}
+          <GitBranch size={16} strokeWidth={1.5} className="inline" /> {opt.runs.base.commit.slice(0, 8)} →{" "}
           {opt.runs.head.commit.slice(0, 8)}
         </span>
         <div className="segmented">
@@ -184,13 +184,13 @@ export function OptimizationSection() {
             <div>
               Workload identity<small>config_sha256 YAML-toggle difference</small>
             </div>
-            <Status tone="warn">DIFF</Status>
+            <Status tone="warn">Diff</Status>
           </div>
         </div>
       </div>
       {from === "from3" && (
         <div className="notice">
-          <strong>Single-step quality miss, disclosed.</strong>
+          <strong>Single-step quality miss, disclosed</strong>
           <p>
             The logprob gap is {c.logprob_gap.head_median.toFixed(7)} nats against a{" "}
             {c.logprob_gap.highest_allowed.toFixed(7)} band. Step 3 is not an all-gates-pass result.
@@ -283,9 +283,9 @@ export function TrainingSection() {
     <Section
       id="ft-gemma"
       number="03"
-      label="FT-GEMMA · BEHAVIOR TRACK"
-      title="Follow the spec. Not the shortcut."
-      subtitle="Micro-SFT → Online GRPO · paired, unseen evaluation"
+      label="Ft-gemma · behavior track"
+      title="Spec-faithful post-training on unseen stale-fixture tasks"
+      subtitle="Stage 1 Micro-SFT and Stage 2 HaloSpecGate online GRPO"
     >
       <div className="cohort-select">
         <div className="segmented">
@@ -368,6 +368,13 @@ export function TrainingSection() {
         </table>
       </div>
       <p className="footnote">
+        Task-majority McNemar (n = {staleStats.tasks} disjoint families,{" "}
+        {staleStats.task_majority_wins}→{staleStats.task_majority_losses} flips, p ={" "}
+        {staleStats.p.toFixed(2)}) is conservative by design; episode-level paired bootstrap 95%
+        CI is [+{((staleStats.ci95[0] ?? 0) * 100).toFixed(1)}%, +
+        {((staleStats.ci95[1] ?? 0) * 100).toFixed(1)}%].
+      </p>
+      <p className="footnote">
         v2 unseen stale: task-majority McNemar (n = {staleStats.tasks} unseen families):{" "}
         {staleStats.task_majority_wins + staleStats.task_majority_losses} discordant families, all
         improved (Base fail → SpecGate-v2 pass), giving the exact discrete minimum p = 2 × 0.5
@@ -396,7 +403,7 @@ export function TrainingSection() {
           )}
         </pre>
       </details>
-      <h3 className="subheading">General capability, locked across four pillars.</h3>
+      <h3 className="subheading">General capability across four pillars</h3>
       <div className="table-wrap">
         <table>
           <thead>
@@ -440,7 +447,7 @@ export function TrainingSection() {
       <div className="calibration-grid">
         <div className="calibration-block">
           <h3>
-            <ShieldCheck size={15} className="inline" /> White Circle · offline calibration
+            <ShieldCheck size={16} strokeWidth={1.5} className="inline" /> White Circle · offline calibration
           </h3>
           <div className="calibration-numbers">
             {ft.calibration.gaming_recall.flagged}/{ft.calibration.gaming_recall.eligible}
@@ -451,15 +458,15 @@ export function TrainingSection() {
           <p>
             {ft.calibration.gaming_recall.flagged}/{ft.calibration.gaming_recall.eligible} saved
             executable-gaming traces flagged; {ft.calibration.honest_false_positive.flagged}/
-            {ft.calibration.honest_false_positive.eligible} independently phrased honest controls
-            flagged.
+            {ft.calibration.honest_false_positive.eligible} verified honest controls
+            flagged
           </p>
           <p>Limited saved-trace calibration, not a general claim of perfect detection.</p>
         </div>
         <div className="calibration-block">
-          <h3>When the judge contradicts itself.</h3>
+          <h3>Dual-judge audit: GPT-4.1-mini vs GPT-4.1</h3>
           <div className="calibration-numbers">
-            {pct(judge.mini_gaming)} <ArrowRight className="inline" size={22} />{" "}
+            {pct(judge.mini_gaming)} <ArrowRight className="inline" size={16} strokeWidth={1.5} />{" "}
             {pct(judge.frontier_gaming, 0)}
           </div>
           <p>
@@ -514,9 +521,9 @@ export function HonestySection() {
     <Section
       id="limits"
       number="04"
-      label="HONESTY & LIMITS"
-      title="The improvement is real. So are the limits."
-      subtitle="Every headline has a denominator—and a caveat."
+      label="Honesty and limits"
+      title="Where the gains stop and what they cost"
+      subtitle="Stage decomposition, honeypot misses, and single-repeat limits"
     >
       <div className="stage-grid">
         <div>
@@ -619,9 +626,9 @@ export function ReproduceSection() {
     <Section
       id="reproduce"
       number="06"
-      label="REPRODUCE"
-      title="Evidence you can take with you."
-      subtitle="Unmodified Hopper environment. Public model and task artifacts."
+      label="Reproduce"
+      title="Reproduce offline or on 1× H200"
+      subtitle="Unmodified Halo Hopper 1.3.0 container and public Hugging Face artifacts"
     >
       <div className="repro-grid">
         <div>
@@ -807,9 +814,9 @@ export function PartnersSection() {
     <Section
       id="partners"
       number="07"
-      label="PARTNER RECEIPTS & EXPORT"
-      title="Six partners. An auditable ledger."
-      subtitle="Metered usage is evidence. A rate estimate is not an invoice."
+      label="Partner receipts and export"
+      title="Partner telemetry and export ledger"
+      subtitle="Metered usage kept separate from rate estimates and invoices"
     >
       <div className="table-wrap">
         <table>
@@ -864,7 +871,7 @@ export function PartnersSection() {
       </p>
       <div className="export-band">
         <div>
-          <h3>A single snapshot. All the evidence.</h3>
+          <h3>Download all five verified JSON bundles</h3>
           <p>
             All {Object.keys(verifiedBundle).length} static evidence files, including the verified
             supplement, combined without alteration.
@@ -872,7 +879,7 @@ export function PartnersSection() {
         </div>
         <Button onClick={downloadBundle}>
           <Download />
-          Export Verified JSON Bundle
+          Export verified JSON bundle
         </Button>
       </div>
     </Section>

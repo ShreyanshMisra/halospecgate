@@ -50,7 +50,7 @@ export function ExternalLink({ href, children }: { href: string; children: React
   return (
     <a className="external-link" href={href} target="_blank" rel="noreferrer">
       {children}
-      <ArrowUpRight size={14} />
+      <ArrowUpRight size={16} strokeWidth={1.5} />
     </a>
   );
 }
