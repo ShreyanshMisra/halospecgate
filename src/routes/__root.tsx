@@ -87,7 +87,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Verified opt-gemma and ft-gemma research, recorded traces, and honest limitations.",
       },
-      { name: "author", content: "shreyansh6" },
+      { name: "author", content: "@ShreyanshMisra" },
       { property: "og:title", content: "HaloSpecGate — Verified Research" },
       {
         property: "og:description",

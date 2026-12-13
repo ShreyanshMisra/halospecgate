@@ -30,9 +30,9 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Report architecture
-- Import all five source-controlled JSON evidence files through `src/data/evidence.ts`; one shared evidence layer keeps formatting, filtering, and export consistent without network requests.
+- Import the five revised source-controlled JSON evidence files through `src/data/evidence.ts`; one shared evidence layer keeps formatting, filtering, curated presets, and export consistent without network requests.
 - Keep the requested eight-section report on `/` with in-page section navigation; this is explicitly one long scrolling research report, not separate marketing pages.
-- Split research sections, trace inspection, and reusable report primitives under `src/components/report`; this keeps the evidence browser independent of the editorial shell.
-- Treat missing evidence as unavailable rather than synthesizing measurements, traces, receipts, or verified commands; static source integrity is the report’s central contract.
-- Keep supplement charts and ablation evidence in `src/components/report/SupplementEvidence.tsx`; logged phase components remain distinct from rounded step totals and ablation runs remain separate from full fine-tune results.
-- Public judge commands are derived from the verified smoke command with only path substitutions plus dropping --local-files-only so a cold container can fetch the public adapter from the Hub; the verbatim recorded provenance command keeps the flag. Mechanism timings are computed from supplement phase logs, never typed in.
+- Split research sections, measurement evidence, trace inspection, and reusable report primitives under `src/components/report`; this keeps the evidence browser independent of the editorial shell.
+- Treat missing evidence as unavailable rather than synthesizing measurements, traces, verdicts, receipts, or verified commands; static source integrity is the report’s central contract.
+- Use the 30 demo records and nine curated records as a discriminated union joined by task, seed, and state. Curated records expose only their supplied messages, solution, visible exit, hidden result, and any explicit White Circle fields.
+- Reproduction commands come verbatim from the revised ft-gemma bundle or Writeup.md. They are displayed as text only and never executed by the app. The 621/621 anonymous hash result remains labelled as the prior public snapshot.

@@ -463,10 +463,12 @@
 .code-comparison {
   margin-top: 20px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   border: 1px solid var(--border);
   border-radius: 6px;
-  overflow: hidden;
+}
+.code-pane {
+  min-width: 0;
 }
 .code-pane + .code-pane {
   border-left: 1px solid var(--border);
@@ -482,9 +484,12 @@
   font-size: 12px;
 }
 .code-pane pre {
+  box-sizing: border-box;
+  max-width: 100%;
   padding: 20px;
-  min-height: 240px;
   font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   background: var(--card);
 }
 .code-foot {
@@ -1651,7 +1656,7 @@ sup {
   display: grid;
   grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
   gap: 48px;
-  align-items: center;
+  align-items: start;
 }
 .hx-meta {
   font-size: 13px;
@@ -1771,9 +1776,12 @@ sup {
 }
 .hx-branches {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
   margin-top: 12px;
+}
+.hx-branches > * {
+  min-width: 0;
 }
 .hx-branch {
   background: var(--secondary);
@@ -1791,11 +1799,13 @@ sup {
   font-weight: 500;
 }
 .hx-branch pre {
+  box-sizing: border-box;
+  max-width: 100%;
   margin: 8px 0 0;
   font-size: 12px;
   line-height: 1.6;
-  white-space: pre;
-  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   background: var(--card);
   border-radius: 6px;
   padding: 8px;
@@ -1908,9 +1918,11 @@ sup {
     font-size: 34px;
   }
   .hx-conflict,
-  .hx-branches,
+  .hx-branches {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .hx-limits dl {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -2069,4 +2081,129 @@ sup {
 }
 .verdict-strip .status {
   justify-self: start;
+}
+
+/* Static refresh: curated presets, readable evidence, and compact limits */
+.hx-limits dl > div,
+.hx-limits dd,
+.hx-limits p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hx-limits dl > div > p {
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.hx-limits .external-link {
+  margin-top: 4px;
+}
+.hx-ledger dd {
+  overflow-wrap: anywhere;
+}
+.trace-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.trace-presets button {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.trace-presets .selected {
+  border-color: var(--primary);
+  background: var(--accent);
+  color: var(--primary);
+}
+.curated-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.curated-comparison article {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+.curated-comparison-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.curated-comparison h3 {
+  font-size: 15px;
+  font-weight: 500;
+}
+.curated-comparison p {
+  margin-top: 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.curated-comparison pre {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--secondary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.trace-table .task-link {
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.trace-table .task-link small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.not-supplied {
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+.partner-meters {
+  font-family: var(--font-sans);
+}
+.evidence-details .table-wrap {
+  margin-top: 12px;
+}
+.regrade-evidence p {
+  margin-top: 12px;
+}
+td code {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .hx-limits dl > div {
+    padding: 12px;
+  }
+  .hx-limits dd {
+    font-size: 12px;
+  }
+  .trace-presets,
+  .curated-comparison {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .curated-comparison {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .trace-presets button {
+    min-width: 0;
+    padding: 0 8px;
+    white-space: normal;
+  }
 }

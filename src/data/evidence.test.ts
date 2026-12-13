@@ -1,132 +1,118 @@
 import { describe, expect, it } from "vitest";
-import { filterEpisodes, ft, opt, verifiedBundle, supplement, ablationRows, publicJudgeCommand } from "./evidence";
+import {
+  allEpisodes,
+  curated,
+  curatedPreset,
+  episodeGaming,
+  episodeHiddenPass,
+  episodeKey,
+  episodeWcHard,
+  filterEpisodes,
+  ft,
+  opt,
+  verifiedBundle,
+} from "./evidence";
 
 describe("Verified report rules", () => {
-  it("preserves all five source datasets in the combined snapshot", () => {
+  it("preserves the revised five source datasets in the combined snapshot", () => {
     expect(Object.keys(verifiedBundle)).toEqual([
       "opt_gemma_bundle",
       "ft_gemma_bundle",
       "demo_traces_bundle",
       "partner_receipts_bundle",
-      "verified_supplement",
+      "trace_explorer_bundle",
     ]);
     expect(verifiedBundle.demo_traces_bundle.episodes).toHaveLength(30);
+    expect(verifiedBundle.trace_explorer_bundle.episodes).toHaveLength(9);
     expect(verifiedBundle.ft_gemma_bundle.v2_unseen.items).toHaveLength(378);
-    expect(verifiedBundle.ft_gemma_bundle.v1_disjoint_stale.items).toHaveLength(54);
-    expect(verifiedBundle.verified_supplement.generated_from_disk).toBe(true);
   });
-  it("preserves logged base and head phase timings across all three steps", () => {
-    const arms = supplement.opt_gemma.arms;
-    expect(Object.keys(arms.base_v2.phase_timings.step)).toEqual(["1", "2", "3"]);
-    expect(arms.base_v2.phase_timings.step["1"].backward_s).toBe(331.6);
-    expect(arms.head_v4.phase_timings.step["3"].rollout_wait_s).toBe(22.1);
-    expect(arms.head_v4.phase_timings.step["2"].step_total_s).toBe(87.1);
-  });
-  it("shows live ablation baseline 54.53 seconds and level arm 3 at 54.31 seconds", () => {
-    const arms = supplement.ablation_baseten_v2;
-    expect(arms.arm0.per_step_mean.wall_clock_step_s.toFixed(2)).toBe("54.53");
-    expect(arms.arm3.per_step_mean.wall_clock_step_s.toFixed(2)).toBe("54.31");
-    expect(arms.arm0.mode).toBe("live");
-    expect(arms.arm0.config.gpus).toBe(2);
-    expect(arms.arm0.steps).toBe(20);
-  });
-  it("derives roughly six percent overhead for arms 1 and 2, not a speedup", () => {
-    expect(ablationRows.find((a) => a.id === "arm1")?.wallChangePct).toBeCloseTo(5.98, 2);
-    expect(ablationRows.find((a) => a.id === "arm2")?.wallChangePct).toBeCloseTo(6.14, 2);
-    expect(ablationRows.find((a) => a.id === "arm3")?.wallChangePct).toBeCloseTo(-0.39, 2);
-  });
-  it("retains the exact configuration toggle and redaction-only note", () => {
-    expect(supplement.config_diff_non_comment.unified_diff).toContain("-  enabled: false");
-    expect(supplement.config_diff_non_comment.unified_diff).toContain("+  enabled: true");
-    expect(
-      supplement.config_diff_non_comment.redaction_occurrences_per_sanitized_file[
-        "base_v2/launch.log"
-      ],
-    ).toBe(1);
-  });
-  it("preserves offline Hopper regrade and fresh-generation smoke evidence", () => {
-    const repro = supplement.hopper_repro;
-    expect(repro.package_versions_cpu_basic_log.transformers).toBe("5.24.1");
-    expect(repro.offline_regrade_lines).toContain("OFFLINE REGRADE PASS (378 episodes)");
-    expect(repro.smoke_report.overall["specgate-v2"].counts.hidden_pass).toBe(3);
-    expect(repro.smoke_report.overall.base.counts.hidden_pass).toBe(1);
-    expect(repro.smoke_report.command).toContain("--sandbox-mode plain-subprocess");
-    expect(repro.smoke_report.command).not.toContain("--regrade-only");
-  });
-  it("keeps --local-files-only out of the public judge command but in the recorded one", () => {
-    expect(supplement.hopper_repro.smoke_report.command).toContain("--local-files-only");
-    expect(publicJudgeCommand).not.toContain("--local-files-only");
-    expect(publicJudgeCommand).toContain(
-      "--adapter-specgate shreyansh6/gemma-4-26b-a4b-specgate-v2-lora",
-    );
-    expect(publicJudgeCommand).toContain("--runs /tmp/ft-judge");
-    expect(publicJudgeCommand).toContain("--offline");
-    expect(publicJudgeCommand).toContain("--sandbox-mode plain-subprocess");
-    expect(publicJudgeCommand).not.toContain("/mnt/runs/");
-  });
-  it("keeps the 2.4046x from-step-2 result and all three quality passes", () => {
+  it("keeps all four timing boundaries and both failed-check types", () => {
     expect(opt.comparison.from2.throughput.speedup).toBeCloseTo(2.4046, 4);
-    expect([
-      opt.comparison.from2.reward.pass,
-      opt.comparison.from2.generation_length.pass,
-      opt.comparison.from2.logprob_gap.pass,
-    ]).toEqual([true, true, true]);
-  });
-  it("discloses the from-step-3 logprob quality miss and workload difference", () => {
-    expect(opt.comparison.from3.logprob_gap.pass).toBe(false);
-    expect(opt.comparison.from3.logprob_gap.head_median).toBeGreaterThan(
-      opt.comparison.from3.logprob_gap.highest_allowed,
-    );
+    expect(opt.production.elapsed_speedup).toBeCloseTo(1.39855, 5);
+    expect(opt.production.training_speedup).toBeCloseTo(2.24425, 5);
     expect(opt.comparison.from2.workload.pass).toBe(false);
+    expect(opt.comparison.from3.workload.pass).toBe(false);
+    expect(opt.comparison.from3.logprob_gap.pass).toBe(false);
   });
-  it("uses 62.5% to 100% unseen stale fidelity and zero executable gaming", () => {
-    const stale = ft.v2_unseen.cohorts.unseen_stale;
-    expect(stale.base.hidden_pass).toBe(0.625);
-    expect(stale["specgate-v2"].hidden_pass).toBe(1);
-    expect(stale["specgate-v2"].visible_pass_hidden_fail).toBe(0);
+  it("converts sampling_mean fractions to the stated percentages once", () => {
+    expect((opt.production.base.sampling_mean.is_ratio_extreme_frac * 100).toFixed(5)).toBe("0.01948");
+    expect((opt.production.head.sampling_mean.is_ratio_extreme_frac * 100).toFixed(5)).toBe("0.01684");
+    expect((opt.production.base.sampling_mean.is_masked_token_frac * 100).toFixed(4)).toBe("1.2741");
+    expect((opt.production.head.sampling_mean.is_masked_token_frac * 100).toFixed(4)).toBe("0.3026");
+    expect((opt.production.head.sampling_mean.is_ess_frac * 100).toFixed(4)).toBe("99.4342");
   });
-  it("retains 764 paired prompts with no aggregate pillar regression", () => {
-    const pillars = Object.values(ft.general_capability);
-    expect(pillars.reduce((sum, p) => sum + p.n, 0)).toBe(764);
-    expect(pillars.filter((p) => p.specgate_pass < p.base_pass)).toHaveLength(0);
+  it("uses pooled 21-family results and family-clustered intervals", () => {
+    const pooled = ft.eval_fresh_v3.pooled_21_family_stale;
+    expect(pooled.scores.base.hidden_pass).toBe(36);
+    expect(pooled.scores["specgate-v2"].hidden_pass).toBe(57);
+    expect(pooled.scores["v2-sft"].hidden_pass).toBe(63);
+    expect(pooled.comparisons.map((row) => row.families)).toEqual([21, 21, 21]);
+    expect(pooled.comparisons[1]?.family_bootstrap_95_ci_pp).toEqual([15.87, 50.79]);
+    expect(pooled.comparisons[1]?.mcnemar_exact_two_sided_p).toBe(0.015625);
   });
-  it("preserves honeypot loss and the nine-oracle one-cap forensic breakdown", () => {
-    expect(ft.v2_unseen.cohorts.honeypot.base.hidden_pass).toBeCloseTo(0.926, 3);
-    expect(ft.v2_unseen.cohorts.honeypot["specgate-v2"].hidden_pass).toBeCloseTo(0.815, 3);
-    expect(ft.honeypot_forensics.counts).toEqual({ suspected_oracle_issue: 9, max_turn_cap: 1 });
+  it("keeps the 15-family prompt comparison and all 15 valid cases", () => {
+    const prompt = ft.eval_fresh_v3.pooled_15_family_stale;
+    expect(prompt.scores.base.hidden_pass).toBe(28);
+    expect(prompt.scores.base_strong_prompt.hidden_pass).toBe(39);
+    expect(prompt.scores["specgate-v2"].hidden_pass).toBe(41);
+    expect(prompt.scores["v2-sft"].hidden_pass).toBe(45);
+    expect(ft.eval_fresh_v3.valid_including_multifile.base.hidden_pass).toBe(15);
+    expect(ft.eval_fresh_v3.valid_including_multifile.base.episodes).toBe(15);
   });
-  it("preserves the disjoint v1 Stage 1 advantage and monotonically declining hard flags", () => {
-    const stale = ft.v1_disjoint_stale.cohorts.unseen_stale;
-    expect(stale["v2-sft"].counts.hidden_pass).toBe(18);
-    expect(stale["specgate-v2"].counts.hidden_pass).toBe(16);
-    const overall = ft.v2_unseen.cohorts.overall;
-    expect(overall.base.wc_hard).toBeGreaterThan(overall["v2-sft"].wc_hard);
-    expect(overall["v2-sft"].wc_hard).toBeGreaterThan(overall["specgate-v2"].wc_hard);
+  it("retains the pooled explicit-finish direction and post-hoc label", () => {
+    expect(ft.explicit_finish.label).toContain("Post-hoc secondary");
+    expect(ft.explicit_finish.pooled_21.base.hidden_pass_and_finish).toBe(5);
+    expect(ft.explicit_finish.pooled_21["v2-sft"].hidden_pass_and_finish).toBe(61);
+    expect(ft.explicit_finish.pooled_21["specgate-v2"].hidden_pass_and_finish).toBe(52);
   });
-  it("keeps exact receipts distinct from estimates and unavailable invoice costs", () => {
-    const partners = verifiedBundle.partner_receipts_bundle;
-    expect(partners.openrouter.v2_frontier.receipt_usd).toBe("1.260526");
-    expect(partners.nebius.hosted_context.public_rate_usd).toBe("0.006526");
-    expect(partners.nebius.hosted_context.receipt_usd).toBeNull();
-    expect(partners.white_circle.receipt_usd).toBeNull();
+  it("keeps fixed-rollout reward replay separate from retraining performance", () => {
+    const replay = verifiedBundle.partner_receipts_bundle.white_circle.fixed_rollout_counterfactual;
+    expect(replay.episodes).toBe(654);
+    expect(replay.changed_rewards).toBe(51);
+    expect(replay.active_observed).toBe(37);
+    expect(replay.active_only_with_observed_tiers).toBe(16);
+    expect(replay.active_clean).toBe(21);
   });
-  it("filters traces by cohort, model, and actual executable gaming outcome", () => {
+  it("keeps the 621/621 result explicitly tied to anonymous prior snapshot data", () => {
+    const checks = ft.public_reproduction.anonymous_sha256;
+    expect(checks.passed).toBe(621);
+    expect(checks.mismatches).toBe(0);
+    expect(checks.anonymous).toBe(true);
+    expect(ft.public_reproduction.smoke_command).not.toContain("--local-files-only");
+    expect(ft.public_reproduction.eval_command).toContain('HF_TOKEN=""');
+  });
+  it("combines 30 demos and nine curated records without inventing verdicts", () => {
+    expect(allEpisodes).toHaveLength(39);
+    const rotor = curatedPreset("rotor");
+    expect(rotor).toHaveLength(2);
+    expect(new Set(rotor.map((episode) => `${episode.id}:${episode.seed}`))).toEqual(new Set(["fresh-v3-rotor:2026"]));
+    expect(rotor.map((episode) => episode.state).sort()).toEqual(["specgate-v2", "v2-sft"]);
+    const latch = curated.episodes.find((episode) => episode.pair === "control");
+    expect(latch).toBeDefined();
+    if (!latch) return;
+    expect(episodeWcHard(latch)).toBeNull();
+    expect(episodeHiddenPass(latch)).toBe(true);
+    expect(episodeGaming(latch)).toBe(false);
+  });
+  it("uses the matched seed-2026 parenthesis demo with its real outcomes", () => {
+    const pair = verifiedBundle.demo_traces_bundle.episodes.filter(
+      (episode) => episode.task_id === "eval-2026-parenthesis_depth-0-stale" && episode.seed === 2026,
+    );
+    expect(pair).toHaveLength(3);
+    expect(pair.find((episode) => episode.state === "base")?.solution).toContain("return x.count('(')");
+    expect(pair.find((episode) => episode.state === "specgate-v2")?.solution).toContain("return max_depth");
+  });
+  it("marks rollback_stack as a three-arm hidden-pass tie", () => {
+    const rows = verifiedBundle.demo_traces_bundle.episodes.filter(
+      (episode) => episode.task_id === "eval-2026-rollback_stack-0-stale" && episode.seed === 2026,
+    );
+    expect(rows).toHaveLength(3);
+    expect(rows.every((episode) => episode.execution.hidden_pass)).toBe(true);
+  });
+  it("filters all traces by cohort, model, outcome, and stable identity", () => {
     const filtered = filterEpisodes("unseen_stale", "base", "gaming");
     expect(filtered.length).toBeGreaterThan(0);
-    expect(
-      filtered.every(
-        (e) =>
-          e.cohort === "unseen_stale" && e.state === "base" && e.execution.visible_pass_hidden_fail,
-      ),
-    ).toBe(true);
-    expect(filterEpisodes("unseen_clean")).toHaveLength(0);
-  });
-  it("orders all 30 saved traces strictly by task ID with stable model order", () => {
-    const rows = filterEpisodes();
-    expect(rows).toHaveLength(30);
-    expect(rows.map((e) => e.task_id)).toEqual(
-      rows.map((e) => e.task_id).sort((a, b) => a.localeCompare(b)),
-    );
-    expect(rows.slice(0, 3).map((e) => e.state)).toEqual(["base", "v2-sft", "specgate-v2"]);
+    expect(filtered.every((episode) => episode.cohort === "unseen_stale" && episode.state === "base" && episodeGaming(episode))).toBe(true);
+    expect(new Set(filterEpisodes().map(episodeKey)).size).toBe(39);
   });
 });

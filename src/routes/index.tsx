@@ -22,13 +22,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "The verified dual-track Halo Gemma 4 research report: full fine-tune optimization, spec-fidelity post-training, and an interactive saved-trace explorer.",
+          "The verified Halo Gemma 4 research report: 2.40× steady-state GRPO throughput, pooled 21-family spec-fidelity results, and 39 saved trace records.",
       },
       { property: "og:title", content: "HaloSpecGate — Verified Research & Trace Explorer" },
       {
         property: "og:description",
         content:
-          "Explore opt-gemma and ft-gemma results, honest caveats, recorded trajectories, live ablation evidence, and partner receipts from five static evidence files.",
+          "Explore the revised opt-gemma and ft-gemma results, honest caveats, curated trace comparisons, verified public commands, and platform receipts from five static evidence files.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -44,7 +44,7 @@ const sections = [
   ["limits", "Honesty & limits"],
   ["traces", "Trace explorer"],
   ["reproduce", "Reproduce"],
-  ["partners", "Partner receipts"],
+  ["partners", "Platforms used"],
 ] as const;
 
 function Brand() {

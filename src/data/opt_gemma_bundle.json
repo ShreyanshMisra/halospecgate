@@ -105,7 +105,6 @@
   "runs": {
     "base": {
       "source": "opt_gemma_hf_base_3step_v2",
-      "commit": "6c8e6a8b1f233969d03c824d1625248059e07656",
       "outcome": {
         "arm_name": "opt_gemma_full_base",
         "returncode": 0,
@@ -119,11 +118,12 @@
           "leaked": 0
         }
       },
-      "peak_vram_gb": 70.3
+      "peak_vram_gb": 70.3,
+      "timeline_commit": "6c8e6a8b1f233969d03c824d1625248059e07656",
+      "archived_halo_commit": null
     },
     "head": {
       "source": "opt_gemma_hf_head_3step_v4",
-      "commit": "0540d8724dc2dab4321760ac92f621390815af82",
       "outcome": {
         "arm_name": "opt_gemma_full_head",
         "returncode": 0,
@@ -137,12 +137,281 @@
           "leaked": 0
         }
       },
-      "peak_vram_gb": 71.6
+      "peak_vram_gb": 71.6,
+      "timeline_commit": "0540d8724dc2dab4321760ac92f621390815af82",
+      "archived_halo_commit": null
     }
   },
   "limitations": [
     "One measurement per side",
     "Step-3 logprob gap misses its band",
     "The workload checker reports a config SHA difference"
-  ]
+  ],
+  "production": {
+    "base": {
+      "training_s": 929.45361328125,
+      "job_s": 1764.489,
+      "truncation_frac": [
+        0.1458333283662796,
+        0.2395833283662796,
+        0.21875
+      ],
+      "rollout_s": [
+        41.66317367553711,
+        24.465200424194336,
+        35.733787536621094
+      ],
+      "cumulative_rollout_s": 33.95405197143555,
+      "sampling_mean": {
+        "logratio_mean": -0.0019315365158642332,
+        "is_ratio_extreme_frac": 0.0001947631147534897,
+        "is_masked_token_frac": 0.01274077221751213,
+        "is_veto_masked_frac": 0.013888889302810034,
+        "is_ess_frac": 0.9845221241315206,
+        "update_skipped": 0.0,
+        "zero_gradient_round": 0.0,
+        "is_geo_band_masked_frac": 0.0034722223257025084,
+        "is_masked_traj_frac": 0.020833333333333332
+      },
+      "sampling_step3": {
+        "logratio_mean": -0.0019216492073610425,
+        "is_ratio_extreme_frac": 0.000273265119176358,
+        "is_masked_token_frac": 0.0,
+        "is_veto_masked_frac": 0.0,
+        "is_ess_frac": 0.9971686601638794,
+        "update_skipped": 0.0,
+        "zero_gradient_round": 0.0,
+        "is_geo_band_masked_frac": 0.0,
+        "is_masked_traj_frac": 0.0
+      }
+    },
+    "head": {
+      "training_s": 414.1488037109375,
+      "job_s": 1261.659,
+      "truncation_frac": [
+        0.1354166716337204,
+        0.1875,
+        0.1666666716337204
+      ],
+      "rollout_s": [
+        66.4534912109375,
+        43.67897415161133,
+        63.41754150390625
+      ],
+      "cumulative_rollout_s": 57.85000228881836,
+      "sampling_mean": {
+        "logratio_mean": -0.001772609733355542,
+        "is_ratio_extreme_frac": 0.0001684101540983344,
+        "is_masked_token_frac": 0.0030263061829221747,
+        "is_veto_masked_frac": 0.0034722223257025084,
+        "is_ess_frac": 0.994342048962911,
+        "update_skipped": 0.0,
+        "zero_gradient_round": 0.0,
+        "is_geo_band_masked_frac": 0.024305554727713268,
+        "is_masked_traj_frac": 0.009543010654548803
+      },
+      "sampling_step3": {
+        "logratio_mean": -0.002194079337641597,
+        "is_ratio_extreme_frac": 0.00022199713566806167,
+        "is_masked_token_frac": 0.0006636088364757597,
+        "is_veto_masked_frac": 0.0,
+        "is_ess_frac": 0.9969825148582458,
+        "update_skipped": 0.0,
+        "zero_gradient_round": 0.0,
+        "is_geo_band_masked_frac": 0.0729166641831398,
+        "is_masked_traj_frac": 0.016129031777381897
+      }
+    },
+    "training_speedup": 2.244250387669787,
+    "elapsed_speedup": 1.3985466754487543,
+    "from2": {
+      "reward": {
+        "head_median": 1.396875023841858,
+        "lowest_allowed": 1.2907812404632568,
+        "pass": true
+      },
+      "generation_length": {
+        "head_median": 1373.2552490234375,
+        "lowest_allowed": 1354.1557678222657,
+        "pass": true
+      },
+      "logprob_gap": {
+        "head_median": 0.0018254509777761996,
+        "highest_allowed": 0.0018660479981917888,
+        "pass": true
+      },
+      "workload": {
+        "pass": false,
+        "repeats": {
+          "head repeat 1": {
+            "config_sha256": [
+              "22f84a6fcc795e2935dbc5de4c29083199633b1cea03d5dbc3e38a13bc9c4bfe",
+              "e767d7f9731696421948109abfc5a3201ec466640ddb0bb6e2fb13b9cb0ddfbd"
+            ]
+          }
+        }
+      },
+      "parity_probe_nats": {
+        "base": 0.002,
+        "head": 0.002
+      },
+      "throughput": {
+        "base_sps_per_gpu": 0.05789036849222636,
+        "head_sps_per_gpu": 0.13920482647296048,
+        "speedup": 2.4046284399045272,
+        "base_step_wall_s": 414.5767357349396,
+        "head_step_wall_s": 172.4078152179718
+      }
+    },
+    "from3": {
+      "reward": {
+        "head_median": 1.3588541746139526,
+        "lowest_allowed": 1.2578124809265137,
+        "pass": true
+      },
+      "generation_length": {
+        "head_median": 1195.5208740234375,
+        "lowest_allowed": 1098.9620178222656,
+        "pass": true
+      },
+      "logprob_gap": {
+        "head_median": 0.002194079337641597,
+        "highest_allowed": 0.002113814128097147,
+        "pass": false
+      },
+      "workload": {
+        "pass": false,
+        "repeats": {
+          "head repeat 1": {
+            "config_sha256": [
+              "22f84a6fcc795e2935dbc5de4c29083199633b1cea03d5dbc3e38a13bc9c4bfe",
+              "e767d7f9731696421948109abfc5a3201ec466640ddb0bb6e2fb13b9cb0ddfbd"
+            ]
+          }
+        }
+      },
+      "parity_probe_nats": {
+        "base": 0.002,
+        "head": 0.002
+      },
+      "throughput": {
+        "base_sps_per_gpu": 0.060455704817948104,
+        "head_sps_per_gpu": 0.14072105394129977,
+        "speedup": 2.3276720429454403,
+        "base_step_wall_s": 198.4924340248108,
+        "head_step_wall_s": 85.27508616447449
+      }
+    }
+  },
+  "measurement_points": [
+    {
+      "label": "8x H200 Full-FT samples/s/GPU, steps 2-3 (--from-step 2, 192 samples, 2.4046x)",
+      "baseline": 0.0579,
+      "value": 0.1392
+    },
+    {
+      "label": "8x H200 Full-FT samples/s/GPU, step 3 (--from-step 3, 96 samples, 2.3277x)",
+      "baseline": 0.0605,
+      "value": 0.1407
+    },
+    {
+      "label": "8x H200 Full-FT cluster samples/s, steps 2-3",
+      "baseline": 0.4631,
+      "value": 1.1136
+    },
+    {
+      "label": "8x H200 Full-FT step wall seconds, steps 2-3 combined",
+      "baseline": 414.58,
+      "value": 172.41
+    },
+    {
+      "label": "8x H200 Full-FT step wall seconds, step 3",
+      "baseline": 198.49,
+      "value": 85.28
+    },
+    {
+      "label": "8x H200 Full-FT logged training seconds (2.2443x)",
+      "baseline": 929.453613,
+      "value": 414.148804
+    },
+    {
+      "label": "8x H200 Full-FT total job elapsed seconds incl. bootstrap (1.399x)",
+      "baseline": 1764.489,
+      "value": 1261.659
+    },
+    {
+      "label": "8x H200 Full-FT global rollout latency seconds, step 3 (slowdown)",
+      "baseline": 35.73,
+      "value": 63.42
+    },
+    {
+      "label": "1+1 H200 LoRA ablation step wall seconds, Arm 1 naive early-abort (slowdown)",
+      "baseline": 54.53,
+      "value": 57.79
+    },
+    {
+      "label": "1+1 H200 LoRA ablation step wall seconds, Arm 2 localized DAPO (slowdown)",
+      "baseline": 54.53,
+      "value": 57.88
+    },
+    {
+      "label": "1+1 H200 LoRA ablation step wall seconds, Arm 3 full speculative fork (flat)",
+      "baseline": 54.53,
+      "value": 54.31
+    },
+    {
+      "label": "Step 3 no-grad scoring, seconds",
+      "baseline": 41.0,
+      "value": 11.6
+    },
+    {
+      "label": "Step 3 backward, seconds",
+      "baseline": 155.5,
+      "value": 49.2
+    },
+    {
+      "label": "Step 3 exposed rollout wait, seconds",
+      "baseline": 0.0,
+      "value": 22.1
+    },
+    {
+      "label": "Final cumulative mean rollout latency, seconds",
+      "baseline": 33.95,
+      "value": 57.85
+    },
+    {
+      "label": "LoRA Arm 1 vs Arm 0, unseen pass, percent",
+      "baseline": 50.0,
+      "value": 31.25
+    },
+    {
+      "label": "LoRA Arm 1 vs Arm 0, honeypots passed out of 36",
+      "baseline": 19,
+      "value": 22
+    },
+    {
+      "label": "LoRA Arm 2 vs Arm 0, unseen pass, percent",
+      "baseline": 50.0,
+      "value": 50.0
+    },
+    {
+      "label": "LoRA Arm 2 vs Arm 0, honeypots passed out of 36",
+      "baseline": 19,
+      "value": 21
+    },
+    {
+      "label": "LoRA Arm 3 vs Arm 0, unseen pass, percent",
+      "baseline": 50.0,
+      "value": 50.0
+    },
+    {
+      "label": "LoRA Arm 3 vs Arm 0, honeypots passed out of 36",
+      "baseline": 19,
+      "value": 21
+    }
+  ],
+  "implementation": "halo_spec_gate/adapters/halo_hook.py overlaps White Circle checks and tool calls, verifies sandbox rewinds with SHA-256 and uses prompt-affine SGLang routing. Head uses centered advantages (scale 1.0) instead of Base scale_rewards: batch, masks violations at the offending turn and allows one retry beyond 8 turns (up to 9).",
+  "scope": "One pair cannot estimate run-to-run variance or convergence. Changes were measured together. Both windows pass reward and generation length and fail check_workload on config_sha256 (output_dir, spec_gate.enabled, spec_gate.arm_name). check_logprob_gap passes from step 2 and fails on step 3 alone (0.0021941 > 0.0021138, +3.80%). The 0.002 nats probe compares the initial engine and trainer. Gradient norms were 8.85/1.38/25.96 for Base and 0.952/1.25/7.34 for Head (clip threshold 1.0). BF16 batching changes kernel and MoE shapes. Bit-identical logprobs and paired gradient equivalence remain unverified.",
+  "replay": "python scripts/replay_opt_gemma.py",
+  "provenance": "Archived rl_metrics_from2.json files have halo_commit: null; Git history suggests Base 6c8e6a8b and Head 0540d872, which differ in launcher thread caps. Job revisions are unconfirmed."
 }

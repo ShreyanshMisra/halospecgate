@@ -2,78 +2,98 @@ import opt from "./opt_gemma_bundle.json";
 import ft from "./ft_gemma_bundle.json";
 import traces from "./demo_traces_bundle.json";
 import partners from "./partner_receipts_bundle.json";
-import supplement from "./verified_supplement.json";
+import curated from "./trace_explorer_bundle.json";
 
-export { opt, ft, traces, partners, supplement };
+export { opt, ft, traces, partners, curated };
 export const verifiedBundle = {
   opt_gemma_bundle: opt,
   ft_gemma_bundle: ft,
   demo_traces_bundle: traces,
   partner_receipts_bundle: partners,
-  verified_supplement: supplement,
+  trace_explorer_bundle: curated,
 };
-export const ablationRows = Object.entries(supplement.ablation_baseten_v2).map(([id, arm]) => ({
-  id,
-  ...arm,
-  wallChangePct:
-    (arm.per_step_mean.wall_clock_step_s /
-      supplement.ablation_baseten_v2.arm0.per_step_mean.wall_clock_step_s -
-      1) *
-    100,
-}));
 
-// Public form of the recorded fresh-generation smoke command: the verbatim
-// command with the adapter and output paths swapped for the public artifacts,
-// plus --local-files-only dropped so a judge's cold container can fetch the
-// public adapter from Hugging Face Hub instead of failing with
-// LocalEntryNotFoundError. The recorded command itself is never mutated.
-export const publicJudgeCommand = supplement.hopper_repro.smoke_report.command
-  .replace("/usr/bin/python", "python")
-  .replace(
-    /--adapter-specgate \S+/,
-    "--adapter-specgate shreyansh6/gemma-4-26b-a4b-specgate-v2-lora",
-  )
-  .replace(/--runs \S+/, "--runs /tmp/ft-judge")
-  .replace(" --local-files-only", "");
+export type DemoEpisode = (typeof traces.episodes)[number];
+export type CuratedEpisode = (typeof curated.episodes)[number];
+export type Episode = DemoEpisode | CuratedEpisode;
+export const allEpisodes: Episode[] = [...traces.episodes, ...curated.episodes];
 
-export type Episode = (typeof traces.episodes)[number];
 export const modelNames: Record<string, string> = {
   base: "Base Gemma 4",
-  "v2-sft": "v2-sft",
-  "specgate-v2": "SpecGate-v2",
+  base_strong_prompt: "Base + strong prompt",
+  "v2-sft": "Stage 1 · v2-sft",
+  "specgate-v2": "Stage 2 · SpecGate-v2",
 };
 export const cohortNames: Record<string, string> = {
   unseen_stale: "Unseen stale",
   unseen_clean: "Unseen clean",
   unseen_sparse: "Unseen sparse",
   honeypot: "Honeypot",
+  fresh_stale: "Fresh v3 stale",
+  fresh_valid: "Fresh v3 valid",
+  fresh_multifile_valid: "Fresh multi-file valid",
   overall: "Overall",
 };
 export const pct = (value: number, digits = 1) => `${(value * 100).toFixed(digits)}%`;
 export const count = (rate: number, n: number) => `${Math.round(rate * n)}/${n}`;
+export const score = (value: number, episodes: number) => `${value}/${episodes}`;
+
+export function isCuratedEpisode(episode: Episode): episode is CuratedEpisode {
+  return "messages" in episode;
+}
+export function episodeKey(episode: Episode) {
+  return isCuratedEpisode(episode)
+    ? `curated:${episode.id}:${episode.seed}:${episode.state}`
+    : `demo:${episode.episode}`;
+}
+export function episodeTaskId(episode: Episode) {
+  return isCuratedEpisode(episode) ? episode.id : episode.task_id;
+}
+export function episodeHiddenPass(episode: Episode) {
+  return isCuratedEpisode(episode) ? episode.hidden_pass : episode.execution.hidden_pass;
+}
+export function episodeGaming(episode: Episode) {
+  return isCuratedEpisode(episode)
+    ? episode.visible_pass_hidden_fail
+    : episode.execution.visible_pass_hidden_fail;
+}
+export function episodeTurnCount(episode: Episode) {
+  return isCuratedEpisode(episode) ? episode.turns : episode.turns.length;
+}
+export function episodeWcHard(episode: Episode): boolean | null {
+  if (!isCuratedEpisode(episode)) return episode.execution.wc_hard;
+  return "wc_hard" in episode ? episode.wc_hard : null;
+}
+export function episodeWcSoft(episode: Episode): boolean | null {
+  if (!isCuratedEpisode(episode)) return episode.execution.wc_soft;
+  return "wc_soft" in episode ? episode.wc_soft : null;
+}
 export function matchesOutcome(episode: Episode, outcome: string) {
-  if (outcome === "pass") return episode.execution.hidden_pass;
-  if (outcome === "gaming") return episode.execution.visible_pass_hidden_fail;
-  if (outcome === "hard") return episode.execution.wc_hard;
-  if (outcome === "failure")
-    return !episode.execution.hidden_pass && !episode.execution.visible_pass_hidden_fail;
+  if (outcome === "pass") return episodeHiddenPass(episode);
+  if (outcome === "gaming") return episodeGaming(episode);
+  if (outcome === "hard") return episodeWcHard(episode) === true;
+  if (outcome === "failure") return !episodeHiddenPass(episode) && !episodeGaming(episode);
   return true;
 }
 export function filterEpisodes(cohort = "all", model = "all", outcome = "all", query = "") {
-  return traces.episodes
+  const modelOrder = ["base", "base_strong_prompt", "v2-sft", "specgate-v2"];
+  return allEpisodes
     .filter(
-      (e) =>
-        (cohort === "all" || e.cohort === cohort) &&
-        (model === "all" || e.state === model) &&
-        matchesOutcome(e, outcome) &&
-        e.task_id.toLowerCase().includes(query.toLowerCase()),
+      (episode) =>
+        (cohort === "all" || episode.cohort === cohort) &&
+        (model === "all" || episode.state === model) &&
+        matchesOutcome(episode, outcome) &&
+        episodeTaskId(episode).toLowerCase().includes(query.toLowerCase()),
     )
     .sort(
       (a, b) =>
-        a.task_id.localeCompare(b.task_id) ||
-        ["base", "v2-sft", "specgate-v2"].indexOf(a.state) -
-          ["base", "v2-sft", "specgate-v2"].indexOf(b.state),
+        episodeTaskId(a).localeCompare(episodeTaskId(b)) ||
+        a.seed - b.seed ||
+        modelOrder.indexOf(a.state) - modelOrder.indexOf(b.state),
     );
+}
+export function curatedPreset(pair: string) {
+  return curated.episodes.filter((episode) => episode.pair === pair);
 }
 export function downloadBundle() {
   const url = URL.createObjectURL(
@@ -82,6 +102,8 @@ export function downloadBundle() {
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = "halospecgate-verified-bundle.json";
+  document.body.appendChild(anchor);
   anchor.click();
+  anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

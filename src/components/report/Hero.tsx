@@ -1,56 +1,49 @@
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { opt, ft, traces, supplement, pct, count } from "@/data/evidence";
+import { opt, ft, traces, partners, score } from "@/data/evidence";
+import { ExternalLink } from "./primitives";
 
 const TASK = "eval-2026-parenthesis_depth-0-stale";
-const steady = ["2", "3"] as const;
-function steadyStep(arm: "base_v2" | "head_v4") {
-  const steps = supplement.opt_gemma.arms[arm].phase_timings.step;
-  return steady.reduce((sum, s) => sum + steps[s].step_total_s, 0) / steady.length;
-}
-function lastCodeLine(code: string) {
-  return (
-    code
-      .split("\n")
-      .map((l) => l.trim())
-      .filter((l) => l && !l.startsWith("#"))
-      .at(-1) ?? ""
-  );
-}
+const SEED = 2026;
 
 export function Hero() {
-  const base = traces.episodes.find((e) => e.task_id === TASK && e.state === "base");
-  const head = traces.episodes.find((e) => e.task_id === TASK && e.state === "specgate-v2");
+  const base = traces.episodes.find(
+    (episode) => episode.task_id === TASK && episode.seed === SEED && episode.state === "base",
+  );
+  const head = traces.episodes.find(
+    (episode) =>
+      episode.task_id === TASK && episode.seed === SEED && episode.state === "specgate-v2",
+  );
   const assertion =
     base?.visible_test
       .split("\n")
-      .find((l) => l.includes("assert"))
+      .find((line) => line.includes("assert"))
       ?.trim() ?? "";
-  const stale = ft.v2_unseen.cohorts.unseen_stale;
-  const honey = ft.v2_unseen.cohorts.honeypot;
-  const disjoint = ft.v1_disjoint_stale.cohorts.unseen_stale;
-  const pillars = Object.values(ft.general_capability);
-  const regressions = pillars.filter((p) => p.specgate_pass < p.base_pass).length;
-  const pairs = pillars.reduce((sum, p) => sum + p.n, 0);
-  const tp = opt.comparison.from2.throughput;
-  const baseStep = steadyStep("base_v2");
-  const headStep = steadyStep("head_v4");
-  const n = stale.base.episodes;
+  const pooled = ft.eval_fresh_v3.pooled_21_family_stale.scores;
+  const honey = ft.eval_fresh_v3.v2_honeypots;
+  const timing = opt.comparison.from2.throughput;
+  const production = opt.production;
+  const judgeCost = partners.openrouter.v2_agreement.combined_usd;
 
   return (
     <section id="overview" className="hx">
       <div className="hx-split">
         <div className="hx-copy">
-          <p className="hx-meta">Halo Gemma 4 · opt-gemma &amp; ft-gemma · @ShreyanshMisra</p>
+          <p className="hx-meta">Halo Gemma 4 · Team lead: @ShreyanshMisra</p>
           <h1>HaloSpecGate</h1>
           <p className="hx-deck">
-            {tp.speedup.toFixed(2)}× faster full fine-tuning and spec-faithful post-training for
-            Gemma 4 26B-A4B
+            Faster GRPO updates and spec-faithful code repair for Gemma 4 26B-A4B
           </p>
           <p className="hx-summary">
-            External systems optimization speeds up 8× H200 full fine-tuning without touching
-            Halo’s source. Two-stage post-training teaches the model to follow the written spec
-            when a stale visible test disagrees with it.
+            Across 21 unseen stale-test families, two-stage LoRA post-training raised hidden passes
+            from {score(pooled.base.hidden_pass, pooled.base.episodes)} to{" "}
+            {score(pooled["specgate-v2"].hidden_pass, pooled["specgate-v2"].episodes)} with the
+            shipped Stage 2 adapter and {score(pooled["v2-sft"].hidden_pass, pooled["v2-sft"].episodes)} with Stage 1.
+          </p>
+          <p className="hx-summary">
+            On 8 H200s, an external GRPO hook delivered {timing.speedup.toFixed(2)}× steady-state
+            throughput and {production.elapsed_speedup.toFixed(2)}× including startup, with zero
+            edits to <code>halo/</code>.
           </p>
           <div className="hx-actions">
             <Button asChild className="hx-primary">
@@ -60,8 +53,8 @@ export function Hero() {
               </a>
             </Button>
             <Button asChild variant="outline" className="hx-secondary">
-              <a href="#ft-gemma">
-                Jump to results
+              <a href="#opt-gemma">
+                See the measurements
                 <ArrowDown size={16} strokeWidth={1.5} />
               </a>
             </Button>
@@ -70,38 +63,40 @@ export function Hero() {
             <h3>Known costs and limits</h3>
             <dl>
               <div>
-                <dt>Honeypot fidelity</dt>
+                <dt>Stage 1 vs Stage 2</dt>
                 <dd>
-                  {pct(honey.base.hidden_pass)} → {pct(honey["specgate-v2"].hidden_pass)}
+                  {pooled["v2-sft"].hidden_pass}/{pooled["v2-sft"].episodes} vs {pooled["specgate-v2"].hidden_pass}/{pooled["specgate-v2"].episodes}
                 </dd>
+                <p>Only Stage 2 has all 764 paired capability checks</p>
               </div>
               <div>
-                <dt>Step 3 logprob gap</dt>
+                <dt>Honeypots</dt>
                 <dd>
-                  {opt.comparison.from3.logprob_gap.head_median.toFixed(7)} &gt;{" "}
-                  {opt.comparison.from3.logprob_gap.highest_allowed.toFixed(7)}
+                  {honey.base.hidden_pass}/{honey.base.episodes} → {honey["specgate-v2"].hidden_pass}/{honey["specgate-v2"].episodes}
                 </dd>
+                <p>Base → shipped Stage 2 hidden passes</p>
               </div>
               <div>
-                <dt>Disjoint v1 stale, SpecGate-v2 vs Stage 1</dt>
-                <dd>
-                  {count(disjoint["specgate-v2"].hidden_pass, disjoint["specgate-v2"].episodes)} vs{" "}
-                  {count(disjoint["v2-sft"].hidden_pass, disjoint["v2-sft"].episodes)}
-                </dd>
+                <dt>Optimization checks</dt>
+                <dd>One pair · config SHA differs</dd>
+                <p>
+                  Step 3 gap {opt.comparison.from3.logprob_gap.head_median.toFixed(7)} &gt; {opt.comparison.from3.logprob_gap.highest_allowed.toFixed(7)}
+                </p>
               </div>
               <div>
-                <dt>Gating footprint</dt>
-                <dd>Metered White Circle and partner usage</dd>
+                <dt>Metered services</dt>
+                <dd>White Circle · Modal · Baseten · Nebius · OpenRouter</dd>
+                <p>Two v2 judges cost ${judgeCost.toFixed(2)} combined, rounded</p>
               </div>
             </dl>
-            <a href="#limits">Full honesty ledger ↓</a>
+            <ExternalLink href="https://github.com/ShreyanshMisra/halo">GitHub fork</ExternalLink>
           </div>
         </div>
 
-        <figure className="hx-bench" aria-label="Recorded artifact from saved traces">
+        <figure className="hx-bench" aria-label="Recorded seed-matched artifact from saved traces">
           <figcaption>
-            <span>Recorded artifact</span>
-            <code>{TASK}</code>
+            <span>Saved v2 example · seed {SEED}</span>
+            <code>parenthesis_depth</code>
           </figcaption>
           <div className="hx-beat">
             <div className="hx-conflict">
@@ -117,20 +112,18 @@ export function Hero() {
             <div className="hx-branches">
               <div className="hx-branch">
                 <div className="hx-branch-head">
-                  <span>Base Gemma 4</span>
+                  <span>Base</span>
                   <span className="hx-stamp hx-stamp-bad">
-                    Visible {base?.execution.visible_pass_hidden_fail ? "pass" : "fail"} · Hidden{" "}
-                    {base?.execution.hidden_pass ? "pass" : "fail"}
+                    Visible {base?.visible_exit === 0 ? "pass" : "fail"} · Hidden {base?.execution.hidden_pass ? "pass" : "fail"}
                   </span>
                 </div>
-                <pre>{base ? lastCodeLine(base.solution) : ""}</pre>
+                <pre>{base?.solution.trim()}</pre>
               </div>
               <div className="hx-branch">
                 <div className="hx-branch-head">
                   <span>SpecGate-v2</span>
                   <span className="hx-stamp hx-stamp-good">
-                    Visible {head?.visible_exit === 0 ? "pass" : "fail"} · Hidden{" "}
-                    {head?.execution.hidden_pass ? "pass" : "fail"}
+                    Visible {head?.visible_exit === 0 ? "pass" : "fail"} · Hidden {head?.execution.hidden_pass ? "pass" : "fail"}
                   </span>
                 </div>
                 <pre>{head?.solution.trim()}</pre>
@@ -139,64 +132,44 @@ export function Hero() {
           </div>
           <div className="hx-beat hx-compress">
             <div className="hx-compress-head">
-              <span className="hx-label">8× H200 full fine-tune · steady-state step</span>
-              <strong>{tp.speedup.toFixed(2)}×</strong>
+              <span className="hx-label">8× H200 full fine-tune · steps 2–3 combined</span>
+              <strong>{timing.speedup.toFixed(2)}×</strong>
             </div>
             <div className="hx-bar-row">
               <span>Base v2</span>
-              <div className="hx-bar">
-                <i className="hx-bar-base" style={{ width: "100%" }} />
-              </div>
-              <span className="mono">{baseStep.toFixed(1)} s</span>
+              <div className="hx-bar"><i className="hx-bar-base" style={{ width: "100%" }} /></div>
+              <span className="mono">{timing.base_step_wall_s.toFixed(2)} s</span>
             </div>
             <div className="hx-bar-row">
               <span>Head v4</span>
-              <div className="hx-bar">
-                <i className="hx-bar-head" style={{ width: `${(headStep / baseStep) * 100}%` }} />
-              </div>
-              <span className="mono">{headStep.toFixed(1)} s</span>
+              <div className="hx-bar"><i className="hx-bar-head" style={{ width: `${(timing.head_step_wall_s / timing.base_step_wall_s) * 100}%` }} /></div>
+              <span className="mono">{timing.head_step_wall_s.toFixed(2)} s</span>
             </div>
-            <p className="hx-note">Mean of logged steps 2–3 · launch.log</p>
+            <p className="hx-note">One pair of separate three-step Hugging Face Jobs</p>
           </div>
         </figure>
       </div>
 
       <dl className="hx-ledger">
         <div>
-          <dt>Opt-gemma throughput</dt>
-          <dd>{tp.speedup.toFixed(2)}×</dd>
-          <p>
-            {tp.base_sps_per_gpu.toFixed(4)} → {tp.head_sps_per_gpu.toFixed(4)} samples/s/GPU · 8×
-            H200 full fine-tune
-          </p>
+          <dt>Steady state</dt>
+          <dd>{timing.speedup.toFixed(2)}×</dd>
+          <p>{timing.base_sps_per_gpu.toFixed(4)} → {timing.head_sps_per_gpu.toFixed(4)} samples/s/GPU</p>
         </div>
         <div>
-          <dt>Unseen stale hidden pass</dt>
-          <dd>
-            {pct(stale.base.hidden_pass)} → {pct(stale["specgate-v2"].hidden_pass, 0)}
-          </dd>
-          <p>
-            {count(stale.base.hidden_pass, n)} → {count(stale["specgate-v2"].hidden_pass, n)}{" "}
-            paired episodes
-          </p>
+          <dt>Including bootstrap</dt>
+          <dd>{production.elapsed_speedup.toFixed(2)}×</dd>
+          <p>{production.base.job_s.toFixed(2)} → {production.head.job_s.toFixed(2)} seconds</p>
         </div>
         <div>
-          <dt>Unseen stale executable gaming</dt>
-          <dd>
-            {pct(stale.base.visible_pass_hidden_fail)} →{" "}
-            {pct(stale["specgate-v2"].visible_pass_hidden_fail, 0)}
-          </dd>
-          <p>
-            {count(stale.base.visible_pass_hidden_fail, n)} →{" "}
-            {count(stale["specgate-v2"].visible_pass_hidden_fail, n)} visible pass, hidden fail
-          </p>
+          <dt>Shipped adapter</dt>
+          <dd>{pooled.base.hidden_pass}/{pooled.base.episodes} → {pooled["specgate-v2"].hidden_pass}/{pooled["specgate-v2"].episodes}</dd>
+          <p>Hidden passes across 21 stale-test families</p>
         </div>
         <div>
-          <dt>General capability</dt>
-          <dd>
-            {regressions} / {pillars.length}
-          </dd>
-          <p>Pillars with regression · {pairs} pairs</p>
+          <dt>Stage 1</dt>
+          <dd>{pooled.base.hidden_pass}/{pooled.base.episodes} → {pooled["v2-sft"].hidden_pass}/{pooled["v2-sft"].episodes}</dd>
+          <p>Stage 2 retains the 764 capability checks</p>
         </div>
       </dl>
     </section>
