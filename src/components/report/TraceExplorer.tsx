@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, ChevronLeft, ChevronRight, Search, ShieldCheck, X, Terminal } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -74,7 +74,7 @@ function Inspector({ episode }: { episode: Episode }) {
         </div>
       )}
       <div className="turn-toolbar">
-        <span><Terminal size={16} strokeWidth={1.5} /> {curatedRecord ? "Message" : "Turn"} {turn + 1} / {length}</span>
+        <span>{curatedRecord ? "Message" : "Turn"} {turn + 1} / {length}</span>
         <div>
           <Button variant="outline" size="icon" aria-label={curatedRecord ? "Previous message" : "Previous turn"} disabled={turn === 0} onClick={() => setTurn(turn - 1)}><ChevronLeft /></Button>
           <Button variant="outline" size="icon" aria-label={curatedRecord ? "Next message" : "Next turn"} disabled={turn >= length - 1} onClick={() => setTurn(turn + 1)}><ChevronRight /></Button>
@@ -95,7 +95,6 @@ function Inspector({ episode }: { episode: Episode }) {
       {!curatedRecord && (
         <>
           <div className="integrity">
-            <ShieldCheck size={16} strokeWidth={1.5} />
             <div>
               <strong>SHA-256 test integrity · {episode.fixture_hash_changes.length === 0 ? "Unchanged" : "Changed"}</strong>
               <p>{episode.fixture_hash_changes.length} recorded fixture hash changes. Visible test exit: {episode.visible_exit}.</p>
@@ -131,7 +130,7 @@ export function TraceExplorer() {
     setCohort("all"); setModel("all"); setOutcome("all"); setQuery(""); setPreset("all");
   }
   return (
-    <Section id="traces" number="05" label="Trace explorer" title="Compare saved episodes side by side" subtitle={`${allEpisodes.length} saved episodes · ${presets.length} curated presets · no live model calls`}>
+    <Section id="traces" number="05" label="Trace explorer" title="Compare saved episodes side by side" subtitle={`${allEpisodes.length} saved episodes · ${presets.length + 1} presets · no live model calls`}>
       <p className="editorial-intro">Each view names the checkpoint, task, and seed. Visible tests and hidden tests can disagree. Presets join curated records by task, seed, and state.</p>
       <div className="trace-presets" aria-label="Curated trace presets">
         <Button variant="ghost" aria-pressed={preset === "all"} className={preset === "all" ? "selected" : ""} onClick={() => setPreset("all")}>All saved episodes</Button>

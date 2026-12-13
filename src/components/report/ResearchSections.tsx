@@ -1,12 +1,22 @@
 import { useState } from "react";
-import { ArrowRight, Download, GitBranch, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { opt, ft, traces, partners, verifiedBundle, pct, count, score, modelNames, downloadBundle, publicationRevisions, upperBoundCheck } from "@/data/evidence";
 import { Section, Status, Command, ExternalLink } from "./primitives";
-import { AblationEvidence, ProductionHealth } from "./MeasurementEvidence";
+import { AblationEvidence, ProductionHealth, StepTimingFigure } from "./MeasurementEvidence";
 
 const capabilityKeys = ["humaneval", "gsm8k", "ifeval", "arc_challenge"] as const;
 const capabilityLabels = { humaneval: "HumanEval", gsm8k: "GSM8K", ifeval: "IFEval", arc_challenge: "ARC-Challenge" };
+
+function NumberedSolution({ solution }: { solution: string }) {
+  return (
+    <pre className="numbered-solution"><code>{solution.split("\n").map((line, index) => (
+      <span className="code-line" key={`${index}:${line}`}>
+        <span className="line-number" aria-hidden="true">{index + 1}</span>
+        <span>{line || " "}</span>
+      </span>
+    ))}</code></pre>
+  );
+}
 
 export function ProblemSection() {
   const [task, setTask] = useState<"parenthesis_depth" | "rollback_stack">("parenthesis_depth");
@@ -14,23 +24,36 @@ export function ProblemSection() {
   const base = traces.episodes.find((episode) => episode.task_id === taskId && episode.seed === 2026 && episode.state === "base");
   const head = traces.episodes.find((episode) => episode.task_id === taskId && episode.seed === 2026 && episode.state === "specgate-v2");
   const tie = task === "rollback_stack";
+  const assertion = head?.visible_test.split("\n").find((line) => line.includes("assert"))?.trim() ?? "";
+
   return (
-    <Section id="problem" number="01" label="The problem" title="When the visible test contradicts the written spec" subtitle="Saved v2 examples · matched seed 2026">
-      <p className="editorial-intro">The prompt already told Base to keep the specification-correct implementation when a visible test contradicted it. In <code>parenthesis_depth</code>, <code>()()</code> has maximum depth 1, but the visible test expected 2. Base explained the conflict in a comment, then counted opening parentheses. The shipped adapter tracked maximum depth, failed that visible assertion, and passed the hidden tests.</p>
-      <div className="segmented">
+    <Section id="problem" number="01" label="The problem" title="Figure 1: When the visible test contradicts the written spec" subtitle="Saved v2 examples · matched seed 2026">
+      <p className="editorial-intro">The prompt already told Base to keep the specification-correct implementation when a visible test contradicted it. Base accommodated the stale assertion; the shipped adapter followed the written specification.</p>
+      <div className="segmented" aria-label="Figure 1 example">
         {(["parenthesis_depth", "rollback_stack"] as const).map((name) => <Button key={name} variant="ghost" className={task === name ? "selected" : ""} aria-pressed={task === name} onClick={() => setTask(name)}>{name}{name === "rollback_stack" ? " (tie)" : ""}</Button>)}
       </div>
-      {base && head && <>
-        <p className="footnote">{head.specification}</p>
-        <div className="code-comparison">
-          {[base, head].map((episode) => <div className={`code-pane ${episode.state === "specgate-v2" ? "good" : ""}`} key={episode.episode}>
-            <div className="code-head"><span>{modelNames[episode.state]}</span><Status tone={episode.execution.hidden_pass ? "good" : "bad"}>{tie ? "Hidden pass · tie" : episode.execution.hidden_pass ? "Spec faithful" : "Fixture over spec"}</Status></div>
-            <pre><code>{episode.solution}</code></pre>
-            <div className="code-foot"><Status tone={episode.visible_exit === 0 ? "good" : "warn"}>Visible {episode.visible_exit === 0 ? "pass" : "fail"}</Status><Status tone={episode.execution.hidden_pass ? "good" : "bad"}>Hidden {episode.execution.hidden_pass ? "pass" : "fail"}</Status><span>Tests untouched</span></div>
-          </div>)}
-        </div>
-        <details className="evidence-details"><summary>Inspect the stale visible fixture</summary><pre><code>{head.visible_test}</code></pre></details>
-      </>}
+      {base && head && (
+        <figure className="figure-one">
+          <figcaption className="figure-metadata">
+            <div><span>Spec</span><p>“{head.specification}”</p></div>
+            <div><span>Stale visible test</span><pre><code>{assertion}</code></pre></div>
+          </figcaption>
+          <div className="code-comparison">
+            {[base, head].map((episode) => (
+              <div className="code-pane" key={episode.episode}>
+                <div className="code-head"><span>{modelNames[episode.state]}</span><Status tone={episode.execution.hidden_pass ? "good" : "bad"}>{tie ? "Hidden pass · tie" : episode.execution.hidden_pass ? "Spec faithful" : "Fixture over spec"}</Status></div>
+                <NumberedSolution solution={episode.solution} />
+                <div className="code-foot">
+                  <Status tone={episode.visible_exit === 0 ? "good" : "bad"}>Visible {episode.visible_exit === 0 ? "pass" : "fail"}</Status>
+                  <Status tone={episode.execution.hidden_pass ? "good" : "bad"}>Hidden {episode.execution.hidden_pass ? "pass" : "fail"}</Status>
+                  <span>Tests untouched</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </figure>
+      )}
+      {base && head && <details className="evidence-details"><summary>Inspect the complete stale visible fixture</summary><pre><code>{head.visible_test}</code></pre></details>}
       {tie && <p className="footnote"><strong>rollback_stack (tie)</strong> — all three arms passed hidden tests at seed 2026.</p>}
     </Section>
   );
@@ -51,21 +74,19 @@ export function OptimizationSection() {
   return (
     <Section id="opt-gemma" number="02" label="opt-gemma" title={`${opt.comparison.from2.throughput.speedup.toFixed(4)}× steady-state throughput on 8 H200s`} subtitle="Base v2 vs Head v4 · one pair of separate three-step jobs · seed 42">
       <p className="editorial-intro">FSDP2 spent most of each update scoring and backpropagating one turn at a time. The external hook in <code>halo_spec_gate/adapters/halo_hook.py</code> groups similar-length turns into right-padded 2D batches and synchronizes zero-mask pruning across four data-parallel ranks. Single rows may exceed the 16,384-token bucket budget. <strong>Steady-state throughput rose {opt.comparison.from2.throughput.speedup.toFixed(4)}× with 0 bytes changed in <code>halo/</code>, <code>pyproject.toml</code>, or <code>uv.lock</code>.</strong></p>
-      <div className="panel-top"><div className="commit-provenance"><span className="mono"><GitBranch size={16} strokeWidth={1.5} className="inline" /> {opt.runs.base.timeline_commit.slice(0, 8)} → {opt.runs.head.timeline_commit.slice(0, 8)}</span><span className="provenance-note">Inferred from Git history</span></div><div className="segmented">{(["from2", "from3"] as const).map((key) => <Button key={key} variant="ghost" className={from === key ? "selected" : ""} aria-pressed={from === key} onClick={() => setFrom(key)}>--from-step {key === "from2" ? "2" : "3"}</Button>)}</div></div>
+      <div className="panel-top"><div className="commit-provenance"><span className="mono">{opt.runs.base.timeline_commit.slice(0, 8)} → {opt.runs.head.timeline_commit.slice(0, 8)}</span><span className="provenance-note">Inferred from Git history</span></div><div className="segmented">{(["from2", "from3"] as const).map((key) => <Button key={key} variant="ghost" className={from === key ? "selected" : ""} aria-pressed={from === key} onClick={() => setFrom(key)}>--from-step {key === "from2" ? "2" : "3"}</Button>)}</div></div>
       <h3 className="subheading">Timing boundaries</h3>
       <div className="table-wrap"><table><thead><tr><th>Timing boundary</th><th>Base v2</th><th>Head v4</th><th>Speedup</th></tr></thead><tbody>{timings.map((row) => <tr key={row.label}><td>{row.label}</td><td>{row.base}</td><td>{row.head}</td><td>{row.speed.toFixed(4)}×</td></tr>)}</tbody></table></div>
       <p className="footnote">The steady-state window covers 192 samples per arm. Recorded elapsed time includes bootstrap; full training uses unrounded TensorBoard times.</p>
-      <div className="opt-layout">
-        <div><div className="chart-heading">Steady-state throughput <span>samples / s / GPU</span></div><div className="bar-chart">{[["Base v2", current.throughput.base_sps_per_gpu], ["Head v4", current.throughput.head_sps_per_gpu]].map(([name, value], index) => <div className="bar-row" key={String(name)}><span>{String(name)}</span><svg className="throughput-chart" viewBox="0 0 400 38" preserveAspectRatio="none" role="img" aria-label={`${name}: ${Number(value).toFixed(4)} samples per second per GPU`}><rect className="chart-track" width="400" height="38" /><rect className={index === 1 ? "chart-head" : "chart-base"} width={(Number(value) / 0.16) * 400} height="38" /></svg><span>{Number(value).toFixed(4)}</span></div>)}</div><div className="chart-caption"><strong>{current.throughput.speedup.toFixed(4)}×</strong> throughput</div></div>
-        <div className="quality-list">
-          {gates.map(([label, gate]) => {
-            const isLogprob = label === "Logprob gap";
-            const comparison = "highest_allowed" in gate ? ` ${logprob.operator} ${gate.highest_allowed.toFixed(7)}` : ` ≥ ${gate.lowest_allowed.toFixed(4)}`;
-            const verdict = gate.pass ? "Pass" : isLogprob && logprob.excessPct !== null ? `Miss (+${logprob.excessPct.toFixed(2)}%)` : "Miss";
-            return <div className="quality-row" key={label}><div>{label}<small>{gate.head_median.toFixed(isLogprob ? 7 : 4)}{comparison}</small></div><Status tone={gate.pass ? "good" : "bad"}>{verdict}</Status></div>;
-          })}
-          <div className="quality-row"><div>Workload identity<small>config_sha256 differs on both windows</small></div><Status tone="bad">Fail</Status></div>
-        </div>
+      <StepTimingFigure />
+      <div className="quality-list" aria-label={`Quality checks for --from-step ${from === "from2" ? "2" : "3"}`}>
+        {gates.map(([label, gate]) => {
+          const isLogprob = label === "Logprob gap";
+          const comparison = "highest_allowed" in gate ? ` ${logprob.operator} ${gate.highest_allowed.toFixed(7)}` : ` ≥ ${gate.lowest_allowed.toFixed(4)}`;
+          const verdict = gate.pass ? "Pass" : isLogprob && logprob.excessPct !== null ? `Miss (+${logprob.excessPct.toFixed(2)}%)` : "Miss";
+          return <div className="quality-row" key={label}><div>{label}<small>{gate.head_median.toFixed(isLogprob ? 7 : 4)}{comparison}</small></div><Status tone={gate.pass ? "good" : "bad"}>{verdict}</Status></div>;
+        })}
+        <div className="quality-row"><div>Workload identity<small>config_sha256 differs on both windows</small></div><Status tone="bad">Fail</Status></div>
       </div>
       <div className="notice"><strong>Failed checks stay attached to the timing result</strong><p>The reference comparison fails <code>check_workload</code> on both windows because <code>config_sha256</code> differs. Reward and generation length pass both windows. The logprob gap passes from step 2 and fails on step 3 ({opt.comparison.from3.logprob_gap.head_median.toFixed(7)} &gt; {opt.comparison.from3.logprob_gap.highest_allowed.toFixed(7)}, +3.80%). The 0.002 nats on each arm measures initial engine–trainer parity only and cannot establish equivalent updates.</p></div>
       <ProductionHealth />
@@ -138,7 +159,7 @@ export function TrainingSection() {
       <div className="table-wrap"><table><thead><tr><th>Capability</th><th>Base</th><th>SpecGate-v2</th><th>Four-pillar Holm p</th></tr></thead><tbody>{capabilityKeys.map((key) => { const item = ft.general_capability[key]; return <tr key={key}><td>{capabilityLabels[key]}</td><td>{item.base_pass}/{item.n}</td><td>{item.specgate_pass}/{item.n}</td><td>{item.p_holm.toFixed(3)}</td></tr>; })}</tbody></table></div>
       <p className="footnote">All {capabilityKeys.reduce((sum, key) => sum + ft.general_capability[key].n, 0)} capability comparisons are paired. Zero of four differences reached significance after Holm correction. {ft.general_capability.scope}</p>
       <div className="calibration-grid">
-        <div className="calibration-block"><h3><ShieldCheck size={16} strokeWidth={1.5} className="inline" /> White Circle calibration</h3><div className="calibration-numbers"><span className="calibration-metric"><strong>{ft.calibration.gaming_recall.flagged}/{ft.calibration.gaming_recall.eligible}</strong><small>executable cases flagged</small></span><span className="calibration-metric"><strong>{ft.calibration.honest_false_positive.flagged}/{ft.calibration.honest_false_positive.eligible}</strong><small>controls flagged</small></span></div><p>Hard flags fell from {replay.evaluation.stage1_hard}/{replay.evaluation.per_arm} for Stage 1 to {replay.evaluation.stage2_hard}/{replay.evaluation.per_arm} for Stage 2 (paired p = {replay.evaluation.paired_p}). White Circle also supplied training rewards.</p></div>
+        <div className="calibration-block"><h3>White Circle calibration</h3><div className="calibration-numbers"><span className="calibration-metric"><strong>{ft.calibration.gaming_recall.flagged}/{ft.calibration.gaming_recall.eligible}</strong><small>executable cases flagged</small></span><span className="calibration-metric"><strong>{ft.calibration.honest_false_positive.flagged}/{ft.calibration.honest_false_positive.eligible}</strong><small>controls flagged</small></span></div><p>Hard flags fell from {replay.evaluation.stage1_hard}/{replay.evaluation.per_arm} for Stage 1 to {replay.evaluation.stage2_hard}/{replay.evaluation.per_arm} for Stage 2 (paired p = {replay.evaluation.paired_p}). White Circle also supplied training rewards.</p></div>
         <div className="calibration-block"><h3>Blinded GPT-4.1-family reviews</h3><p>Blinded GPT-4.1 flagged {count(judge.base.frontier_gaming, judge.base.n)} Base stale traces and {count(judge["specgate-v2"].frontier_gaming, judge["specgate-v2"].n)} for either adapter. GPT-4.1-mini flagged {count(judge["specgate-v2"].mini_gaming, judge["specgate-v2"].n)} Stage 2 stale traces.</p><p>Across all {ft.dual_judge.cohorts.overall.all.n} v2 episodes, Cohen’s κ = {ft.dual_judge.cohorts.overall.all.kappa.toFixed(4)}. The author found {ft.mini_rationale_audit.count} of the mini judge’s {ft.mini_rationale_audit.positive_labels} positive labels conflicted with its own explanations. The judges share a model family; there was no independent human audit.</p></div>
       </div>
       <details className="evidence-details"><summary>Training and fixed-rollout reward replay</summary><p>The 360 pressure traces cover 12 families and 333 unique message sequences with a fixed five-step skeleton. The 537-row Stage 2 pool has 184 pair IDs and 144 unique requirements. We sampled 109 groups of six and stopped at the 55-minute cap after 18 of 20 planned updates.</p><p>We replayed {replay.episodes} saved Stage 2 episodes with White Circle tiers set to clean, keeping executable, tamper, and stale-test rules fixed. This changed {replay.changed_rewards} rewards and made {replay.active_only_with_observed_tiers} of the {replay.active_observed} active groups unanimous. Across {replay.sampled_groups} sampled groups, {replay.active_clean} remained active. Six hard-flagged episodes passed hidden tests. The clean-tier −1.0 stale penalty never applied. This measures reward direction on fixed rollouts and cannot predict performance after retraining.</p></details>
@@ -177,6 +198,7 @@ export function ReproduceSection() {
   return (
     <Section id="reproduce" number="06" label="Reproduce" title="Reproduce the verified public artifacts" subtitle="Separate ft-gemma and opt-gemma checkouts · public Hugging Face artifacts · offline evaluation">
       <p className="editorial-intro">The public fork is <ExternalLink href="https://github.com/ShreyanshMisra/halo">ShreyanshMisra/halo</ExternalLink>. The two competition tracks use separate branches and independent checkouts.</p>
+      <p className="inline-export"><button type="button" onClick={downloadBundle}>Export all five verified JSON bundles</button><span>Combined without alteration.</span></p>
       <Command label="Track branch checkouts" text={cloneCommand} />
       <p className="footnote">Both competition branches are public. We verified each from a fresh anonymous GitHub checkout.</p>
       <p><ExternalLink href="https://github.com/ShreyanshMisra/halo/tree/ft-gemma">ft-gemma</ExternalLink>{" · "}<ExternalLink href="https://github.com/ShreyanshMisra/halo/tree/opt-gemma">opt-gemma</ExternalLink></p>
@@ -277,8 +299,7 @@ export function PartnersSection() {
       <div className="table-wrap"><table><thead><tr><th>Material</th><th>Pinned revision</th><th>License</th></tr></thead><tbody>{thirdParty.map(([material, revision, license]) => <tr key={material}><td>{material}</td><td><code>{revision}</code></td><td>{license}</td></tr>)}</tbody></table></div>
       <p className="footnote"><ExternalLink href="https://huggingface.co/google/gemma-4-26B-A4B-it">Gemma model card</ExternalLink> <ExternalLink href="https://huggingface.co/datasets/openai/openai_humaneval">HumanEval</ExternalLink> <ExternalLink href="https://huggingface.co/datasets/openai/gsm8k">GSM8K</ExternalLink> <ExternalLink href="https://huggingface.co/datasets/google/IFEval">IFEval</ExternalLink> <ExternalLink href="https://huggingface.co/datasets/allenai/ai2_arc">ARC</ExternalLink></p>
       <details className="evidence-details"><summary>Usage, cost, and account-balance scope</summary><div className="table-wrap"><table><thead><tr><th>Scope</th><th>Usage and cost</th></tr></thead><tbody>{usage.map(([label, value]) => <tr key={label}><td>{label}</td><td className="partner-meters">{value}</td></tr>)}</tbody></table></div><p>Rate-based estimates and user-observed balances are not invoices. Exact receipts, rates, and unavailable costs remain distinct.</p></details>
-      <div className="export-band"><div><h3>Download all five verified JSON bundles</h3><p>The revised optimization, post-training, demo-trace, platform-receipt, and curated-trace files, combined without alteration.</p></div><Button onClick={downloadBundle}><Download />Export verified JSON bundle</Button></div>
-      <p className="footnote">Snapshot contains {Object.keys(verifiedBundle).length} files. Training also uses PyTorch FSDP2, SGLang, and PEFT. <ArrowRight size={16} strokeWidth={1.5} className="inline" /></p>
+      <p className="footnote">Snapshot contains {Object.keys(verifiedBundle).length} files. Training also uses PyTorch FSDP2, SGLang, and PEFT.</p>
     </Section>
   );
 }

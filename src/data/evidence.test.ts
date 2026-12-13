@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ablationEvidenceRows } from "@/components/report/MeasurementEvidence";
+import { ablationEvidenceRows, step3PhaseRows } from "@/components/report/MeasurementEvidence";
 import {
   allEpisodes,
   curated,
+  cohortName,
   curatedPreset,
   episodeGaming,
   episodeHiddenPass,
@@ -48,6 +49,16 @@ describe("Verified report rules", () => {
     expect(`${from3.head_median.toFixed(7)} ${check3.operator} ${from3.highest_allowed.toFixed(7)}`).toBe("0.0021941 > 0.0021138");
     expect(check3.pass).toBe(false);
     expect(check3.excessPct?.toFixed(2)).toBe("3.80");
+  });
+  it("decomposes Step 3 into the four recorded phases without changing either total", () => {
+    const [base, head] = step3PhaseRows();
+    expect(base?.segments.map((segment) => Number(segment.value.toFixed(1)))).toEqual([41.0, 155.5, 0.0, 2.0]);
+    expect(head?.segments.map((segment) => Number(segment.value.toFixed(1)))).toEqual([11.6, 49.2, 22.1, 2.4]);
+    expect(base?.segments.reduce((sum, segment) => sum + segment.value, 0)).toBeCloseTo(198.4924340248108, 8);
+    expect(head?.segments.reduce((sum, segment) => sum + segment.value, 0)).toBeCloseTo(85.27508616447449, 8);
+  });
+  it("uses the human label for fresh multi-file stale traces", () => {
+    expect(cohortName("fresh_multifile_stale")).toBe("Fresh v3 multi-file");
   });
   it("converts sampling_mean fractions to the stated percentages once", () => {
     expect((opt.production.base.sampling_mean.is_ratio_extreme_frac * 100).toFixed(5)).toBe("0.01948");

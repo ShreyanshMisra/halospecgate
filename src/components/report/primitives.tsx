@@ -39,12 +39,7 @@ export function Status({
   tone?: "good" | "warn" | "bad" | "neutral";
   children: ReactNode;
 }) {
-  return (
-    <span className={`status status-${tone}`}>
-      <span className="status-dot" />
-      {children}
-    </span>
-  );
+  return <span className={`status status-${tone}`}>{children}</span>;
 }
 export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   return (

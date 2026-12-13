@@ -12,3 +12,6 @@
 - [x] Run integrity tests and desktop/mobile interaction QA without publishing
 - [x] Correct dynamic logprob-gap comparisons and refresh public GitHub/Hugging Face status copy
 - [x] Verify public links, ablations, trace presets, exports, unchanged bundles, retraining instructions, and responsive browser QA without publishing
+- [x] Restyle the report as a single-column research paper with editorial navigation and merged Figure 1
+- [x] Add the stacked Step 3 timing figure and booktabs evidence tables without changing evidence
+- [x] Verify all toggles, 39 traces, modal stepper, exports, code overflow, and responsive layouts
