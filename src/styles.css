@@ -1029,7 +1029,12 @@ td code {
   overflow: auto;
 }
 .trace-table table {
-  min-width: 850px;
+  min-width: 920px;
+}
+.trace-table th:first-child,
+.trace-table td:first-child {
+  width: 340px;
+  min-width: 340px;
 }
 .trace-table thead {
   position: sticky;

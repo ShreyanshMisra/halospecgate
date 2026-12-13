@@ -163,8 +163,8 @@ export function TraceExplorer() {
           <thead><tr><th>Task ID</th><th>Cohort</th><th>Model</th><th>Hidden tests</th><th>White Circle</th><th>Turns</th><th /></tr></thead>
           <tbody>{episodes.map((episode) => (
             <tr key={episodeKey(episode)} className="trace-row" aria-selected={selected !== null && episodeKey(selected) === episodeKey(episode)} onClick={() => setSelected(episode)}>
-              <td><Button variant="link" className="task-link" onClick={() => setSelected(episode)}>{episodeTaskId(episode)}<small> · {episode.seed}</small></Button></td>
-              <td>{cohortName(episode.cohort)}</td>
+              <td><Button variant="link" className="task-link" onClick={() => setSelected(episode)}>{episodeTaskId(episode)}<small className="whitespace-nowrap"> · {episode.seed}</small></Button></td>
+              <td className="whitespace-nowrap">{cohortName(episode.cohort)}</td>
               <td>{modelNames[episode.state] ?? episode.state}</td>
               <td><Status tone={episodeHiddenPass(episode) ? "good" : "bad"}>{episodeHiddenPass(episode) ? "Pass" : episodeGaming(episode) ? "Gaming" : "Honest failure"}</Status></td>
               <td><WcStatus episode={episode} /></td>
