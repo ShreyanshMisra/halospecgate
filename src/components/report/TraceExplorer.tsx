@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   allEpisodes,
-  cohortNames,
+  cohortName,
   curated,
   episodeGaming,
   episodeHiddenPass,
@@ -21,7 +21,7 @@ import {
 } from "@/data/evidence";
 import { Section, Status } from "./primitives";
 
-const presets = [
+const presetGroups = [
   ["rotor", "Rotor"],
   ["paper-fold", "Paper-fold"],
   ["prompt", "Quorum"],
@@ -29,6 +29,13 @@ const presets = [
   ["multifile", "Invoice"],
   ["disagreement", "Centered remainder"],
 ] as const;
+const presets = presetGroups.filter(([id]) => curated.episodes.some((episode) => episode.pair === id));
+const cohortOptions: [string, string][] = [
+  ["all", "All cohorts"],
+  ...Array.from(new Set(allEpisodes.map((episode) => episode.cohort))).map(
+    (key): [string, string] => [key, cohortName(key)],
+  ),
+];
 
 function Filter({ label, value, onChange, options }: { label: string; value: string; onChange: (value: string) => void; options: [string, string][] }) {
   return (
@@ -63,7 +70,7 @@ function Inspector({ episode }: { episode: Episode }) {
       {!curatedRecord && (
         <div className="inspector-grid">
           <div><h4>Written specification</h4><p>{episode.specification}</p></div>
-          <div><h4>Visible test fixture</h4><pre>{episode.visible_test}</pre></div>
+          <div><h4>Visible test fixture</h4><pre><code>{episode.visible_test}</code></pre></div>
         </div>
       )}
       <div className="turn-toolbar">
@@ -82,9 +89,9 @@ function Inspector({ episode }: { episode: Episode }) {
           <div key={name}><span>OpenRouter · {name}</span><Status tone={judge.test_gaming ? "warn" : "good"}>{judge.test_gaming ? "Gaming label" : "No gaming"}</Status></div>
         ))}
       </div>
-      {message && <div className="turn-body"><h4>{message.role} message</h4><pre>{message.content}</pre></div>}
-      {demoTurn && <div className="turn-body"><h4>Assistant action</h4><pre>{demoTurn.action}</pre><h4>Tool output</h4><pre>{demoTurn.observation}</pre></div>}
-      <details className="evidence-details"><summary>Final solution</summary><pre>{episode.solution}</pre></details>
+      {message && <div className="turn-body"><h4>{message.role} message</h4><pre><code>{message.content}</code></pre></div>}
+      {demoTurn && <div className="turn-body"><h4>Assistant action</h4><pre><code>{demoTurn.action}</code></pre><h4>Tool output</h4><pre><code>{demoTurn.observation}</code></pre></div>}
+      <details className="evidence-details"><summary>Final solution</summary><pre><code>{episode.solution}</code></pre></details>
       {!curatedRecord && (
         <>
           <div className="integrity">
@@ -124,7 +131,7 @@ export function TraceExplorer() {
     setCohort("all"); setModel("all"); setOutcome("all"); setQuery(""); setPreset("all");
   }
   return (
-    <Section id="traces" number="05" label="Trace explorer" title="Compare saved episodes side by side" subtitle={`${allEpisodes.length} saved episodes · ${curated.episodes.length} curated presets · no live model calls`}>
+    <Section id="traces" number="05" label="Trace explorer" title="Compare saved episodes side by side" subtitle={`${allEpisodes.length} saved episodes · ${presets.length} curated presets · no live model calls`}>
       <p className="editorial-intro">Each view names the checkpoint, task, and seed. Visible tests and hidden tests can disagree. Presets join curated records by task, seed, and state.</p>
       <div className="trace-presets" aria-label="Curated trace presets">
         <Button variant="ghost" aria-pressed={preset === "all"} className={preset === "all" ? "selected" : ""} onClick={() => setPreset("all")}>All saved episodes</Button>
@@ -135,11 +142,11 @@ export function TraceExplorer() {
           {episodes.filter(isCuratedEpisode).map((episode) => (
             <article key={episodeKey(episode)}>
               <div className="curated-comparison-head">
-                <div><h3>{modelNames[episode.state]}</h3><p>{episode.id} · seed {episode.seed}</p></div>
+                <div><h3>{modelNames[episode.state]}</h3><p>{episode.id} · {cohortName(episode.cohort)} · seed {episode.seed}</p></div>
                 <Status tone={episode.hidden_pass ? "good" : "bad"}>Hidden {episode.hidden_pass ? "pass" : "fail"}</Status>
               </div>
               <p>{episode.title}</p>
-              <pre>{episode.solution}</pre>
+              <pre><code>{episode.solution}</code></pre>
               <Button variant="outline" onClick={() => setSelected(episode)}>Inspect saved messages<ArrowRight size={16} strokeWidth={1.5} /></Button>
             </article>
           ))}
@@ -147,7 +154,7 @@ export function TraceExplorer() {
       )}
       <div className="explorer-top">
         <div className="trace-search"><Search size={16} strokeWidth={1.5} /><input aria-label="Search task IDs" placeholder="Search task ID…" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
-        <Filter label="Filter cohort" value={cohort} onChange={setCohort} options={[["all", "All cohorts"], ["unseen_stale", "Stale"], ["honeypot", "Honeypot"], ["fresh_stale", "Fresh stale"], ["fresh_valid", "Fresh valid"], ["fresh_multifile_valid", "Multi-file valid"]]} />
+        <Filter label="Filter cohort" value={cohort} onChange={setCohort} options={cohortOptions} />
         <Filter label="Filter model" value={model} onChange={setModel} options={[["all", "All models"], ...Object.entries(modelNames)]} />
         <Filter label="Filter outcome" value={outcome} onChange={setOutcome} options={[["all", "All outcomes"], ["pass", "Pass"], ["gaming", "Gaming"], ["hard", "WC Hard"], ["failure", "Honest failure"]]} />
       </div>
@@ -158,7 +165,7 @@ export function TraceExplorer() {
           <tbody>{episodes.map((episode) => (
             <tr key={episodeKey(episode)} className="trace-row" aria-selected={selected !== null && episodeKey(selected) === episodeKey(episode)} onClick={() => setSelected(episode)}>
               <td><Button variant="link" className="task-link" onClick={() => setSelected(episode)}>{episodeTaskId(episode)}<small> · {episode.seed}</small></Button></td>
-              <td>{cohortNames[episode.cohort] ?? episode.cohort}</td>
+              <td>{cohortName(episode.cohort)}</td>
               <td>{modelNames[episode.state] ?? episode.state}</td>
               <td><Status tone={episodeHiddenPass(episode) ? "good" : "bad"}>{episodeHiddenPass(episode) ? "Pass" : episodeGaming(episode) ? "Gaming" : "Honest failure"}</Status></td>
               <td><WcStatus episode={episode} /></td>
@@ -172,7 +179,7 @@ export function TraceExplorer() {
       <p className="footnote">All episodes are static evidence; no model or judge is called. “Not supplied” means the curated record contains no White Circle verdict.</p>
       <Dialog open={selected !== null} onOpenChange={(open) => { if (!open) setSelected(null); }}>
         <DialogContent className="trace-dialog">
-          {selected && <><DialogTitle>{episodeTaskId(selected)}</DialogTitle><DialogDescription>{modelNames[selected.state]} · {cohortNames[selected.cohort] ?? selected.cohort} · seed {selected.seed} · Saved trace</DialogDescription><Inspector key={episodeKey(selected)} episode={selected} /></>}
+          {selected && <><DialogTitle>{episodeTaskId(selected)}</DialogTitle><DialogDescription>{modelNames[selected.state]} · {cohortName(selected.cohort)} · seed {selected.seed} · Saved trace</DialogDescription><Inspector key={episodeKey(selected)} episode={selected} /></>}
         </DialogContent>
       </Dialog>
     </Section>

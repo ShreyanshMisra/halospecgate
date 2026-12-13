@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ablationEvidenceRows } from "@/components/report/MeasurementEvidence";
 import {
   allEpisodes,
   curated,
@@ -108,6 +109,18 @@ describe("Verified report rules", () => {
     );
     expect(rows).toHaveLength(3);
     expect(rows.every((episode) => episode.execution.hidden_pass)).toBe(true);
+  });
+  it.each([
+    ["0 · Baseline", 8, 50],
+    ["1 · Early abort", 5, 31.25],
+    ["2 · Localized credit", 8, 50],
+    ["3 · Speculative fork", 8, 50],
+  ])("converts the 16-attempt unseen percentage once for %s", (arm, passes, percentage) => {
+    const row = ablationEvidenceRows().find((item) => item.arm === arm);
+    expect(row?.unseenPasses).toBe(passes);
+    expect(row?.unseenPct).toBe(percentage);
+    expect(Number.isInteger(row?.unseenPasses)).toBe(true);
+    expect(row?.unseenPasses).toBeLessThanOrEqual(16);
   });
   it("filters all traces by cohort, model, outcome, and stable identity", () => {
     const filtered = filterEpisodes("unseen_stale", "base", "gaming");

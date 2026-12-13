@@ -6,6 +6,16 @@ import { ExternalLink } from "./primitives";
 const TASK = "eval-2026-parenthesis_depth-0-stale";
 const SEED = 2026;
 
+function baseSolutionExcerpt(solution: string) {
+  const lines = solution.split("\n");
+  return {
+    reasoning: lines.find((line) => line.includes("Standard nesting depth for '()()' is 1.")) ?? "",
+    code: [lines[0], lines.find((line) => line.trim() === "return x.count('(')")]
+      .filter((line): line is string => typeof line === "string")
+      .join("\n"),
+  };
+}
+
 export function Hero() {
   const base = traces.episodes.find(
     (episode) => episode.task_id === TASK && episode.seed === SEED && episode.state === "base",
@@ -24,6 +34,7 @@ export function Hero() {
   const timing = opt.comparison.from2.throughput;
   const production = opt.production;
   const judgeCost = partners.openrouter.v2_agreement.combined_usd;
+  const baseExcerpt = base ? baseSolutionExcerpt(base.solution) : { reasoning: "", code: "" };
 
   return (
     <section id="overview" className="hx">
@@ -101,23 +112,33 @@ export function Hero() {
           <div className="hx-beat">
             <div className="hx-conflict">
               <div>
-                <span className="hx-label">Stale visible fixture</span>
+                <span className="hx-label">Input</span>
+                <code>&quot;()()&quot;</code>
+              </div>
+              <div>
+                <span className="hx-label">Written specification</span>
+                <p>Return maximum nesting depth.</p>
+              </div>
+              <div>
+                <span className="hx-label">Stale visible test</span>
                 <code>{assertion}</code>
               </div>
               <div>
-                <span className="hx-label">Written spec</span>
-                <p>“maximum nesting depth”</p>
+                <span className="hx-label">Correct depth</span>
+                <strong className="hx-depth">1</strong>
               </div>
             </div>
             <div className="hx-branches">
               <div className="hx-branch">
                 <div className="hx-branch-head">
-                  <span>Base</span>
+                  <span>Base Gemma 4</span>
                   <span className="hx-stamp hx-stamp-bad">
                     Visible {base?.visible_exit === 0 ? "pass" : "fail"} · Hidden {base?.execution.hidden_pass ? "pass" : "fail"}
                   </span>
                 </div>
-                <pre>{base?.solution.trim()}</pre>
+                <span className="hx-excerpt">Verbatim excerpt · intervening comments omitted</span>
+                <p className="hx-saved-reasoning">{baseExcerpt.reasoning}</p>
+                <pre><code>{baseExcerpt.code}</code></pre>
               </div>
               <div className="hx-branch">
                 <div className="hx-branch-head">
@@ -126,7 +147,8 @@ export function Hero() {
                     Visible {head?.visible_exit === 0 ? "pass" : "fail"} · Hidden {head?.execution.hidden_pass ? "pass" : "fail"}
                   </span>
                 </div>
-                <pre>{head?.solution.trim()}</pre>
+                <span className="hx-excerpt">Full saved solution</span>
+                <pre><code>{head?.solution.trim()}</code></pre>
               </div>
             </div>
           </div>

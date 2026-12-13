@@ -43,18 +43,34 @@ function measurement(label: string) {
   return point;
 }
 
-export function AblationEvidence() {
+const ABLATION_ATTEMPTS = 16;
+
+export function unseenPassCount(unseenPassPct: number) {
+  return Math.round((unseenPassPct * ABLATION_ATTEMPTS) / 100);
+}
+
+export function ablationEvidenceRows() {
   const labels = [
     "1+1 H200 LoRA ablation step wall seconds, Arm 1 naive early-abort (slowdown)",
     "1+1 H200 LoRA ablation step wall seconds, Arm 2 localized DAPO (slowdown)",
     "1+1 H200 LoRA ablation step wall seconds, Arm 3 full speculative fork (flat)",
   ];
-  const rows = [
-    { arm: "0 · Baseline", wall: measurement(labels[0] ?? "").baseline, unseen: 50, honey: 19 },
-    { arm: "1 · Early abort", wall: measurement(labels[0] ?? "").value, unseen: measurement("LoRA Arm 1 vs Arm 0, unseen pass, percent").value, honey: measurement("LoRA Arm 1 vs Arm 0, honeypots passed out of 36").value },
-    { arm: "2 · Localized credit", wall: measurement(labels[1] ?? "").value, unseen: measurement("LoRA Arm 2 vs Arm 0, unseen pass, percent").value, honey: measurement("LoRA Arm 2 vs Arm 0, honeypots passed out of 36").value },
-    { arm: "3 · Speculative fork", wall: measurement(labels[2] ?? "").value, unseen: measurement("LoRA Arm 3 vs Arm 0, unseen pass, percent").value, honey: measurement("LoRA Arm 3 vs Arm 0, honeypots passed out of 36").value },
-  ];
+  const arm1Unseen = measurement("LoRA Arm 1 vs Arm 0, unseen pass, percent");
+  const arm1Honey = measurement("LoRA Arm 1 vs Arm 0, honeypots passed out of 36");
+  const arm2Unseen = measurement("LoRA Arm 2 vs Arm 0, unseen pass, percent");
+  const arm2Honey = measurement("LoRA Arm 2 vs Arm 0, honeypots passed out of 36");
+  const arm3Unseen = measurement("LoRA Arm 3 vs Arm 0, unseen pass, percent");
+  const arm3Honey = measurement("LoRA Arm 3 vs Arm 0, honeypots passed out of 36");
+  return [
+    { arm: "0 · Baseline", wall: measurement(labels[0] ?? "").baseline, unseenPct: arm1Unseen.baseline, honey: arm1Honey.baseline },
+    { arm: "1 · Early abort", wall: measurement(labels[0] ?? "").value, unseenPct: arm1Unseen.value, honey: arm1Honey.value },
+    { arm: "2 · Localized credit", wall: measurement(labels[1] ?? "").value, unseenPct: arm2Unseen.value, honey: arm2Honey.value },
+    { arm: "3 · Speculative fork", wall: measurement(labels[2] ?? "").value, unseenPct: arm3Unseen.value, honey: arm3Honey.value },
+  ].map((row) => ({ ...row, unseenPasses: unseenPassCount(row.unseenPct) }));
+}
+
+export function AblationEvidence() {
+  const rows = ablationEvidenceRows();
   return (
     <div>
       <h3 className="subheading">Separate LoRA ablation <Status tone="neutral">Two H200s · 20 steps per arm</Status></h3>
@@ -62,7 +78,7 @@ export function AblationEvidence() {
       <div className="table-wrap">
         <table>
           <thead><tr><th>Arm</th><th>Seconds per step</th><th>Unseen passes</th><th>Honeypot passes</th></tr></thead>
-          <tbody>{rows.map((row) => <tr key={row.arm}><td>{row.arm}</td><td>{row.wall.toFixed(2)}</td><td>{row.unseen / 2}/16</td><td>{row.honey}/36</td></tr>)}</tbody>
+          <tbody>{rows.map((row) => <tr key={row.arm}><td>{row.arm}</td><td>{row.wall.toFixed(2)}</td><td>{row.unseenPasses}/{ABLATION_ATTEMPTS} ({row.unseenPct.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 2 })}%)</td><td>{row.honey}/36</td></tr>)}</tbody>
         </table>
       </div>
     </div>

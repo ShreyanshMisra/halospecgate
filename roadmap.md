@@ -7,3 +7,6 @@
 - [x] Fix hero code wrapping and verify 375, 768, and 1440 px layouts
 - [x] Update integrity tests and verify buttons, copy, traces, downloads, hashes, keyboard access, and mobile rendering
 - [x] Publish the refreshed static report
+- [x] Correct ablation counts, hero excerpts and verdict alignment, calibration spacing, and trace labels
+- [x] Restore complete retraining alternatives and apply the requested provenance and competition copy
+- [x] Run integrity tests and desktop/mobile interaction QA without publishing

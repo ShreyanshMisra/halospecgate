@@ -31,9 +31,11 @@ export const cohortNames: Record<string, string> = {
   honeypot: "Honeypot",
   fresh_stale: "Fresh v3 stale",
   fresh_valid: "Fresh v3 valid",
-  fresh_multifile_valid: "Fresh multi-file valid",
+  fresh_multifile_stale: "Fresh v3 multi-file",
+  fresh_multifile_valid: "Fresh v3 multi-file valid",
   overall: "Overall",
 };
+export const cohortName = (key: string) => cohortNames[key] ?? "Saved cohort";
 export const pct = (value: number, digits = 1) => `${(value * 100).toFixed(digits)}%`;
 export const count = (rate: number, n: number) => `${Math.round(rate * n)}/${n}`;
 export const score = (value: number, episodes: number) => `${value}/${episodes}`;

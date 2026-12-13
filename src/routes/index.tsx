@@ -41,7 +41,7 @@ const sections = [
   ["problem", "The problem"],
   ["opt-gemma", "opt-gemma"],
   ["ft-gemma", "ft-gemma"],
-  ["limits", "Honesty & limits"],
+  ["limits", "Costs and limits"],
   ["traces", "Trace explorer"],
   ["reproduce", "Reproduce"],
   ["partners", "Platforms used"],
@@ -80,7 +80,7 @@ function Index() {
           <div className="header-note">
             <span>Research report</span>
             <span>/</span>
-            <span>Halo Gemma 4 hackathon</span>
+            <span>White Circle Halo Competition</span>
           </div>
           <div className="header-actions">
             <ExternalLink href={ft.hub_artifacts.model}>HF artifacts</ExternalLink>
