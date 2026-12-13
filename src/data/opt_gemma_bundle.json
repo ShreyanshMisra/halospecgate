@@ -335,7 +335,7 @@
       "value": 414.148804
     },
     {
-      "label": "8x H200 Full-FT total job elapsed seconds incl. bootstrap (1.399x)",
+      "label": "8x H200 Full-FT total job elapsed seconds incl. bootstrap (1.3985x)",
       "baseline": 1764.489,
       "value": 1261.659
     },

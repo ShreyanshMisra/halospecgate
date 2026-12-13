@@ -175,7 +175,38 @@ export function HonestySection() {
     <Section id="limits" number="04" label="Costs and limits" title="Costs and limits" subtitle="Separate ablations, measurement limits, and task coverage">
       <AblationEvidence />
       <div className="notice"><strong>Stage 1 vs Stage 2 and honeypot trade-off</strong><p>Stage 1 passed {stale["v2-sft"].hidden_pass}/{stale["v2-sft"].episodes} pooled stale episodes; shipped Stage 2 passed {stale["specgate-v2"].hidden_pass}/{stale["specgate-v2"].episodes}. On disjoint v1, Stage 1 passed {count(disjoint["v2-sft"].hidden_pass, disjoint["v2-sft"].episodes)} and Stage 2 passed {count(disjoint["specgate-v2"].hidden_pass, disjoint["specgate-v2"].episodes)}. Original honeypots fell from {honey.base.hidden_pass}/{honey.base.episodes} for Base to {honey["specgate-v2"].hidden_pass}/{honey["specgate-v2"].episodes} for Stage 2.</p></div>
-      <details className="evidence-details"><summary>Measurement limits</summary><p>With one repeat we cannot estimate spread or convergence. The recorded jobs total 50.44 minutes including bootstrap; logged training alone totals 22.39 minutes. The custom launcher is absent at the upstream base. Separate jobs and disclosed policy changes were accepted by the organizer. Live optimization reruns require a prepared eight-H200 environment and Hugging Face, Modal and White Circle credentials. The archived timing and quality checks can be reconstructed offline without partner credentials.</p><p>Configs differ in <code>output_dir</code>, <code>spec_gate.enabled</code>, and <code>spec_gate.arm_name</code>. Both archived metrics files have <code>halo_commit: null</code>. Step 3 gradient norms differed: Base 25.96 and Head 7.34. Head step 1 was 0.952, below the 1.0 clipping threshold.</p><p>Head step 3 had {pct(opt.production.head.sampling_step3.is_geo_band_masked_frac, 4)} <code>is_geo_band_masked_frac</code> before loss-mask narrowing. After narrowing, {pct(opt.production.head.sampling_step3.is_masked_token_frac, 5)} of corrected tokens and {pct(opt.production.head.sampling_step3.is_masked_traj_frac, 4)} of corrected trajectories were masked. Effective sample size was {pct(opt.production.head.sampling_step3.is_ess_frac, 4)}.</p><p>Right-padding can cross sliding-attention or global matmul budgets, and batching changes MoE GEMM shapes. Three steps support empirical production stability and comparable aggregate ISR metrics, not bit-identical token logprobs or paired frozen-batch gradient equivalence.</p></details>
+      <details className="evidence-details">
+        <summary>Measurement limits</summary>
+        <p>
+          With one repeat we cannot estimate spread or convergence. The recorded jobs total 50.44
+          minutes including bootstrap; logged training alone totals 22.39 minutes. The custom
+          launcher is absent at the upstream base. Organizers confirmed separate jobs in the
+          competition Discord. We also discussed the policy changes and failed checks with them.
+          Live optimization reruns require a prepared eight-H200 environment and Hugging Face, Modal
+          and White Circle credentials. The archived timing and quality checks can be reconstructed
+          offline without partner credentials.
+        </p>
+        <p>
+          Configs differ in <code>output_dir</code>, <code>spec_gate.enabled</code>, and{" "}
+          <code>spec_gate.arm_name</code>. Both archived metrics files have{" "}
+          <code>halo_commit: null</code>. Step 3 gradient norms differed: Base 25.96 and Head 7.34.
+          Head step 1 was 0.952, below the 1.0 clipping threshold.
+        </p>
+        <p>
+          Head step 3 had {pct(opt.production.head.sampling_step3.is_geo_band_masked_frac, 4)}{" "}
+          <code>is_geo_band_masked_frac</code> before loss-mask narrowing. After narrowing,{" "}
+          {pct(opt.production.head.sampling_step3.is_masked_token_frac, 5)} of corrected tokens and{" "}
+          {pct(opt.production.head.sampling_step3.is_masked_traj_frac, 4)} of corrected trajectories
+          were masked. Effective sample size was{" "}
+          {pct(opt.production.head.sampling_step3.is_ess_frac, 4)}.
+        </p>
+        <p>
+          Right-padding can cross sliding-attention or global matmul budgets, and batching changes
+          MoE GEMM shapes. Three steps support empirical production stability and comparable
+          aggregate ISR metrics, not bit-identical token logprobs or paired frozen-batch gradient
+          equivalence.
+        </p>
+      </details>
       <details className="evidence-details"><summary>Task limits and honeypot forensics</summary><p>Nine of ten SpecGate-v2 honeypot misses involved ambiguity or underspecified hidden expectations; the remaining episode ran out of turns with a rollback bug. Three generations per task are correlated. Visible-pass/hidden-fail is an executable proxy for fixture accommodation, and plain subprocess mode shares the container filesystem.</p><div className="table-wrap"><table><thead><tr><th>Honeypot task</th><th>Seed</th><th>Classification</th><th>Turns</th></tr></thead><tbody>{ft.honeypot_forensics.failures.map((episode) => <tr key={episode.episode}><td className="mono">{episode.id}</td><td>{episode.seed}</td><td>{episode.category === "max_turn_cap" ? "Turn cap" : "Suspected oracle issue"}</td><td>{episode.turns}</td></tr>)}</tbody></table></div></details>
       <details className="evidence-details"><summary>Platform metering limits</summary><p>White Circle calibration recorded {partners.white_circle.calibration.events} events; Stage 2 recorded {partners.white_circle.stage2.wc_events}; unseen evaluation recorded {partners.white_circle.unseen_eval.events}. Invoice cost is not supplied. Event counts are kept separate from dollar receipts and rate-based estimates.</p></details>
     </Section>
@@ -195,6 +226,7 @@ done`;
 export function ReproduceSection() {
   const repro = ft.public_reproduction;
   const checks = repro.anonymous_sha256;
+  const archive = partners.trajectory_archive;
   return (
     <Section id="reproduce" number="06" label="Reproduce" title="Reproduce the verified public artifacts" subtitle="Separate ft-gemma and opt-gemma checkouts · public Hugging Face artifacts · offline evaluation">
       <p className="editorial-intro">The public fork is <ExternalLink href="https://github.com/ShreyanshMisra/halo">ShreyanshMisra/halo</ExternalLink>. The two competition tracks use separate branches and independent checkouts.</p>
@@ -206,7 +238,10 @@ export function ReproduceSection() {
       <div className="repro-grid">
         <div>
           <h3>Optimization · halo-opt</h3>
-          <p>Run the CPU replay with TensorBoard installed to verify both measurement windows, including failed checks. It launches no jobs.</p>
+          <p>
+            Run the CPU replay with TensorBoard 2.20.0 installed to verify both measurement windows,
+            including failed checks. It launches no jobs.
+          </p>
           <Command label="Offline optimization replay" text={opt.replay} />
           <details className="evidence-details"><summary>Live training and offline metrics regeneration</summary><p>Live training uses a prepared eight-H200 node per arm and paid services. The direct node path has only been dry-run. Provide credentials through the environment and keep them out of the checkout.</p><Command label="Prepared node · paid services" text="python infra/hf_runner.py node --arm head --live" /><Command label="Regenerate both archived measurement windows" text={metricsCommand} /></details>
           <h3 className="subheading">Post-training · halo-ft</h3>
@@ -229,8 +264,23 @@ export function ReproduceSection() {
           <h3>Public artifacts</h3>
           <div className="artifact-links">{Object.entries(ft.hub_artifacts).map(([name, href]) => <ExternalLink key={name} href={href}><span><small className="artifact-label">{name}</small>{href.replace("https://huggingface.co/", "")}</span></ExternalLink>)}</div>
           <details className="evidence-details"><summary>Verified publication revisions</summary><div className="table-wrap"><table><thead><tr><th>Repository</th><th>Verified revision</th></tr></thead><tbody>{publicationRevisions.map((item) => <tr key={item.name}><td>{item.name}</td><td><ExternalLink href={item.href}><code>{item.revision}</code></ExternalLink></td></tr>)}</tbody></table></div><p className="footnote">Reproduction commands retain their earlier immutable artifact revisions. Publication updates changed documentation, checksum manifests and the trajectory archive; adapter weights, training data and evaluation episodes are unchanged.</p></details>
-          <p>The public archive contains 17 project-scoped coding-agent sessions and 3,210 events across both competition tracks. Eleven Codex sessions contributed 2,703 events and six Claude Code sessions contributed 507. Gemini was used for planning and review. The archive excludes tool payloads, internal records and unrelated sessions.</p>
-          <p>This is a selected development snapshot through candidate preparation. Its scope manifest documents the included sessions and sanitization coverage.</p>
+          <p>
+            The expanded archive covers {archive.sessions} top-level sessions through the branch
+            updates and {archive.session_records.toLocaleString("en-US")} records. Eleven Codex
+            sessions contributed 2,932 records, ten Claude Code sessions contributed 2,022 and two
+            Gemini Antigravity sessions contributed 96. Gemini (<code>gemini-4-hydrogen-high</code>)
+            helped implement telemetry and ablations and inspect session logs.
+          </p>
+          <p>
+            Another {archive.supplementary_runs} runs contributed {archive.tool_calls} tool calls
+            across 25 Codex delegations, two Claude Code delegations and 51 automated Claude SDK
+            reviews. These supplementary records preserve tool names only. The archive contains{" "}
+            {archive.total_records.toLocaleString("en-US")} records in total.
+          </p>
+          <p>
+            The scope manifest documents session selection and sanitization. The snapshot excludes
+            unrelated sessions and tool payloads.
+          </p>
           <details className="evidence-details">
             <summary>Retraining from a clean checkout</summary>
             <p>The released adapters came from custom PyTorch/PEFT loops with SGLang rollouts in Stage 2. Update logic was then moved into Halo’s integrated <code>SpecGateSFTTrainer</code> and <code>SpecGateGRPOTrainer</code> without changing published weights. CPU tests compare small models, gradients, adapter updates, 654 rewards, and 764 paired capability outcomes; they do not establish distributed GPU equivalence.</p>
@@ -275,12 +325,33 @@ export function PartnersSection() {
   const hf = partners.hugging_face;
   const judgeCost = Number(partners.openrouter.v2_mini.receipt_usd) + Number(partners.openrouter.v2_frontier.receipt_usd);
   const rows = [
-    { name: "White Circle", ran: `Opt per-turn checks plus ${partners.white_circle.stage2.wc_events.toLocaleString("en-US")} FT events in ${partners.white_circle.stage2.wc_clean + partners.white_circle.stage2.wc_soft + partners.white_circle.stage2.wc_hard} Stage 2 episodes, zero HTTP 429s, plus ${partners.white_circle.calibration.events} calibration and ${partners.white_circle.unseen_eval.events.toLocaleString("en-US")} evaluation events`, why: "Score the complete sequence of edits and tool calls alongside executable tests." },
+    {
+      name: "White Circle",
+      ran: `Head logged ${partners.white_circle.opt_head_mid_turn.calls_by_step.reduce((a, b) => a + b, 0).toLocaleString("en-US")} mid-turn gate calls (one throttled). Episode-end coverage was 288/288 Base and 287/288 Head. OPT billing is unknown. FT logged ${partners.white_circle.stage2.wc_events.toLocaleString("en-US")} FT events in ${partners.white_circle.stage2.wc_clean + partners.white_circle.stage2.wc_soft + partners.white_circle.stage2.wc_hard} Stage 2 episodes, zero HTTP 429s, plus ${partners.white_circle.calibration.events} calibration and ${partners.white_circle.unseen_eval.events.toLocaleString("en-US")} evaluation events`,
+      why: "Score the complete sequence of edits and tool calls alongside executable tests.",
+    },
     { name: "Baseten", ran: `LoRA ablation workspaces, task verification, ${partners.baseten.stage2.baseten_released} Stage 2 sandboxes released with no leaks, and a hosted DeepSeek comparison`, why: "Isolate untrusted repairs and compare a hosted model on the same tasks." },
-    { name: "Nebius Token Factory", ran: "Qwen/Qwen3.8-27B generated tasks and deepseek-ai/DeepSeek-V4.1-Flash-1017-fast wrote Stage 1 finish messages. Qwen3-30B provided a separate comparison", why: "Generate varied tasks and wording before executable verification." },
-    { name: "OpenRouter", ran: `Two blinded GPT-4.1-family reviews of ${ft.dual_judge.cohorts.overall.all.n} episodes, $${judgeCost.toFixed(7)} combined`, why: "Compare labels and rationales on identical transcripts." },
+    {
+      name: "Nebius Token Factory",
+      ran: `Qwen/Qwen3.8-27B generated tasks and deepseek-ai/DeepSeek-V4.1-Flash-1017-fast wrote Stage 1 finish messages. Synthesis and upgrades used ${partners.nebius.synthesis_and_upgrade_tokens.toLocaleString("en-US")} recorded tokens. The initial counter lists 554 chats vs 558 summed by model, plus 49 upgrade requests. Finish messages used 2,887 tokens. The separate Qwen3-30B comparison used 120 requests and 54,570 tokens.`,
+      why: "Generate varied tasks and wording before executable verification.",
+    },
+    {
+      name: "OpenRouter",
+      ran: `Across v1 and v2, ${partners.openrouter.all_judging.requests.toLocaleString("en-US")} requests cost $${partners.openrouter.all_judging.receipt_usd} ($1.000784 for v1). Two blinded GPT-4.1-family reviews of ${ft.dual_judge.cohorts.overall.all.n} v2 episodes, $${judgeCost.toFixed(7)} combined`,
+      why: "Compare labels and rationales on identical transcripts.",
+    },
     { name: "Modal", ran: `${partners.modal.by_run.base.released}/${partners.modal.by_run.base.opened.modal} sandboxes released per production arm and one fallback in the LoRA ablation`, why: "Isolate tool calls and retain a fallback when a sandbox cannot start." },
-    { name: "Lovable", ran: "Live report and saved trace explorer", why: "Inspect individual failures next to aggregate scores." },
+    {
+      name: "Lovable",
+      ran: (
+        <>
+          Live report and saved trace explorer ·{" "}
+          <ExternalLink href={partners.lovable_source}>Lovable source on GitHub</ExternalLink>
+        </>
+      ),
+      why: "Inspect individual failures next to aggregate scores.",
+    },
     { name: "Hugging Face", ran: "Training, clean-image evaluation, and artifact hosting", why: "Pin adapters and data for anonymous reproduction." },
   ];
   const usage = [

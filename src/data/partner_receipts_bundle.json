@@ -5,7 +5,16 @@
     "dataset": "https://huggingface.co/datasets/shreyansh6/halo-specgate-v2-tasks",
     "trajectories": "https://huggingface.co/datasets/shreyansh6/halo-specgate-trajectories"
   },
+  "lovable_source": "https://github.com/ShreyanshMisra/halospecgate",
+  "trajectory_archive": {
+    "sessions": 23,
+    "session_records": 5050,
+    "supplementary_runs": 78,
+    "tool_calls": 828,
+    "total_records": 5878
+  },
   "white_circle": {
+    "opt_head_mid_turn": { "calls_by_step": [548, 565, 581], "throttled": 1, "receipt_usd": null },
     "role": "Spec-fidelity calibration, rollout gating and trajectory audit",
     "calibration": {
       "events": 495,
@@ -105,6 +114,7 @@
     }
   },
   "nebius": {
+    "synthesis_and_upgrade_tokens": 2725375,
     "role": "Task synthesis, Stage 1 finish wording and hosted context",
     "legacy_synthesis": {
       "diagnostics": {
@@ -223,6 +233,7 @@
     }
   },
   "openrouter": {
+    "all_judging": { "requests": 2960, "receipt_usd": "2.5676444" },
     "role": "Blinded cross-judging",
     "ft_eval_v1": {
       "requests": 2114,
@@ -272,15 +283,15 @@
     },
     "anonymous_sha256": {
       "model": {
-        "revision": "549d5230449bbe18ab6448d7c83381f9c4746596",
+        "revision": "095935f6684d3b319b50781dcdb47e5b0b7ebb0f",
         "files": 5
       },
       "dataset": {
-        "revision": "fdbe13f1f49b8b138ec68c3612b57b33368a1e75",
+        "revision": "c8c5d8fb868f8b6578790a96961d08bf77504cbf",
         "files": 614
       },
       "trajectories": {
-        "revision": "5841565590339702f1b0904fd452a86d6993f071",
+        "revision": "faff85db0b5a9798757ff3194d75b294bdbe65c6",
         "files": 2
       },
       "passed": 621,

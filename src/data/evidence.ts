@@ -47,21 +47,22 @@ export function upperBoundCheck(value: number, highestAllowed: number) {
     excessPct: pass ? null : ((value - highestAllowed) / highestAllowed) * 100,
   };
 }
+const revisions = ft.public_reproduction.anonymous_sha256;
 export const publicationRevisions = [
   {
     name: "Model and adapters",
-    revision: "095935f6684d3b319b50781dcdb47e5b0b7ebb0f",
-    href: `${ft.hub_artifacts.model}/tree/095935f6684d3b319b50781dcdb47e5b0b7ebb0f`,
+    revision: revisions.model.revision,
+    href: `${ft.hub_artifacts.model}/tree/${revisions.model.revision}`,
   },
   {
     name: "Tasks and evaluation episodes",
-    revision: "c8c5d8fb868f8b6578790a96961d08bf77504cbf",
-    href: `${ft.hub_artifacts.dataset}/tree/c8c5d8fb868f8b6578790a96961d08bf77504cbf`,
+    revision: revisions.dataset.revision,
+    href: `${ft.hub_artifacts.dataset}/tree/${revisions.dataset.revision}`,
   },
   {
     name: "Agent trajectories",
-    revision: "391a769a00c774bbb368f048d4ce90ce6baf31c0",
-    href: `${ft.hub_artifacts.trajectories}/tree/391a769a00c774bbb368f048d4ce90ce6baf31c0`,
+    revision: revisions.trajectories.revision,
+    href: `${ft.hub_artifacts.trajectories}/tree/${revisions.trajectories.revision}`,
   },
 ] as const;
 

@@ -14,6 +14,7 @@ import {
   opt,
   upperBoundCheck,
   verifiedBundle,
+  publicationRevisions,
 } from "./evidence";
 
 describe("Verified report rules", () => {
@@ -101,6 +102,25 @@ describe("Verified report rules", () => {
   });
   it("keeps the 621/621 anonymous public-artifact verification counts unchanged", () => {
     const checks = ft.public_reproduction.anonymous_sha256;
+    const receipts = verifiedBundle.partner_receipts_bundle;
+    expect(receipts.hugging_face.anonymous_sha256).toEqual(checks);
+    expect(publicationRevisions.map((r) => r.revision)).toEqual([
+      checks.model.revision,
+      checks.dataset.revision,
+      checks.trajectories.revision,
+    ]);
+    for (const row of publicationRevisions)
+      expect(row.href.endsWith("/tree/" + row.revision)).toBe(true);
+    expect(receipts.white_circle.opt_head_mid_turn.calls_by_step.reduce((a, b) => a + b, 0)).toBe(
+      1694,
+    );
+    const { ft_eval_v1, ft_eval_multiturn_v1, v2_mini, v2_frontier, all_judging } =
+      receipts.openrouter;
+    const judges = [ft_eval_v1, ft_eval_multiturn_v1, v2_mini, v2_frontier];
+    expect(judges.reduce((n, j) => n + j.requests, 0)).toBe(all_judging.requests);
+    expect(judges.reduce((n, j) => n + Number(j.receipt_usd), 0).toFixed(7)).toBe(
+      all_judging.receipt_usd,
+    );
     expect(checks.passed).toBe(621);
     expect(checks.mismatches).toBe(0);
     expect(checks.anonymous).toBe(true);
