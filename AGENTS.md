@@ -35,4 +35,4 @@ use the editor.
 - Split research sections, measurement evidence, trace inspection, and reusable report primitives under `src/components/report`; this keeps the evidence browser independent of the editorial shell.
 - Treat missing evidence as unavailable rather than synthesizing measurements, traces, verdicts, receipts, or verified commands; static source integrity is the report’s central contract.
 - Use the 30 demo records and nine curated records as a discriminated union joined by task, seed, and state. Curated records expose only their supplied messages, solution, visible exit, hidden result, and any explicit White Circle fields.
-- Reproduction commands come verbatim from the revised ft-gemma bundle or Writeup.md. They are displayed as text only and never executed by the app. The 621/621 anonymous hash result remains labelled as the prior public snapshot.
+- Reproduction commands come verbatim from the revised ft-gemma bundle or Writeup.md. They are displayed as text only and never executed by the app. Keep their earlier immutable artifact revisions unchanged; final public revision links belong in the separate expandable publication-verification area.

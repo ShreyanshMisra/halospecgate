@@ -10,3 +10,5 @@
 - [x] Correct ablation counts, hero excerpts and verdict alignment, calibration spacing, and trace labels
 - [x] Restore complete retraining alternatives and apply the requested provenance and competition copy
 - [x] Run integrity tests and desktop/mobile interaction QA without publishing
+- [x] Correct dynamic logprob-gap comparisons and refresh public GitHub/Hugging Face status copy
+- [x] Verify public links, ablations, trace presets, exports, unchanged bundles, retraining instructions, and responsive browser QA without publishing

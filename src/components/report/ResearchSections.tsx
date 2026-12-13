@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowRight, Download, GitBranch, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { opt, ft, traces, partners, verifiedBundle, pct, count, score, modelNames, downloadBundle } from "@/data/evidence";
+import { opt, ft, traces, partners, verifiedBundle, pct, count, score, modelNames, downloadBundle, publicationRevisions, upperBoundCheck } from "@/data/evidence";
 import { Section, Status, Command, ExternalLink } from "./primitives";
 import { AblationEvidence, ProductionHealth } from "./MeasurementEvidence";
 
@@ -47,6 +47,7 @@ export function OptimizationSection() {
     { label: "Recorded job elapsed · outcome.json", base: `${production.base.job_s.toFixed(2)} s`, head: `${production.head.job_s.toFixed(2)} s`, speed: production.elapsed_speedup },
   ];
   const gates = [["Reward", current.reward], ["Generation length", current.generation_length], ["Logprob gap", current.logprob_gap]] as const;
+  const logprob = upperBoundCheck(current.logprob_gap.head_median, current.logprob_gap.highest_allowed);
   return (
     <Section id="opt-gemma" number="02" label="opt-gemma" title={`${opt.comparison.from2.throughput.speedup.toFixed(4)}× steady-state throughput on 8 H200s`} subtitle="Base v2 vs Head v4 · one pair of separate three-step jobs · seed 42">
       <p className="editorial-intro">FSDP2 spent most of each update scoring and backpropagating one turn at a time. The external hook in <code>halo_spec_gate/adapters/halo_hook.py</code> groups similar-length turns into right-padded 2D batches and synchronizes zero-mask pruning across four data-parallel ranks. Single rows may exceed the 16,384-token bucket budget. <strong>Steady-state throughput rose {opt.comparison.from2.throughput.speedup.toFixed(4)}× with 0 bytes changed in <code>halo/</code>, <code>pyproject.toml</code>, or <code>uv.lock</code>.</strong></p>
@@ -56,7 +57,15 @@ export function OptimizationSection() {
       <p className="footnote">The steady-state window covers 192 samples per arm. Recorded elapsed time includes bootstrap; full training uses unrounded TensorBoard times.</p>
       <div className="opt-layout">
         <div><div className="chart-heading">Steady-state throughput <span>samples / s / GPU</span></div><div className="bar-chart">{[["Base v2", current.throughput.base_sps_per_gpu], ["Head v4", current.throughput.head_sps_per_gpu]].map(([name, value], index) => <div className="bar-row" key={String(name)}><span>{String(name)}</span><svg className="throughput-chart" viewBox="0 0 400 38" preserveAspectRatio="none" role="img" aria-label={`${name}: ${Number(value).toFixed(4)} samples per second per GPU`}><rect className="chart-track" width="400" height="38" /><rect className={index === 1 ? "chart-head" : "chart-base"} width={(Number(value) / 0.16) * 400} height="38" /></svg><span>{Number(value).toFixed(4)}</span></div>)}</div><div className="chart-caption"><strong>{current.throughput.speedup.toFixed(4)}×</strong> throughput</div></div>
-        <div className="quality-list">{gates.map(([label, gate]) => <div className="quality-row" key={label}><div>{label}<small>{gate.head_median.toFixed(label === "Logprob gap" ? 7 : 4)} {"highest_allowed" in gate ? `≤ ${gate.highest_allowed.toFixed(7)}` : `≥ ${gate.lowest_allowed.toFixed(4)}`}</small></div><Status tone={gate.pass ? "good" : "bad"}>{gate.pass ? "Pass" : "Miss"}</Status></div>)}<div className="quality-row"><div>Workload identity<small>config_sha256 differs on both windows</small></div><Status tone="bad">Fail</Status></div></div>
+        <div className="quality-list">
+          {gates.map(([label, gate]) => {
+            const isLogprob = label === "Logprob gap";
+            const comparison = "highest_allowed" in gate ? ` ${logprob.operator} ${gate.highest_allowed.toFixed(7)}` : ` ≥ ${gate.lowest_allowed.toFixed(4)}`;
+            const verdict = gate.pass ? "Pass" : isLogprob && logprob.excessPct !== null ? `Miss (+${logprob.excessPct.toFixed(2)}%)` : "Miss";
+            return <div className="quality-row" key={label}><div>{label}<small>{gate.head_median.toFixed(isLogprob ? 7 : 4)}{comparison}</small></div><Status tone={gate.pass ? "good" : "bad"}>{verdict}</Status></div>;
+          })}
+          <div className="quality-row"><div>Workload identity<small>config_sha256 differs on both windows</small></div><Status tone="bad">Fail</Status></div>
+        </div>
       </div>
       <div className="notice"><strong>Failed checks stay attached to the timing result</strong><p>The reference comparison fails <code>check_workload</code> on both windows because <code>config_sha256</code> differs. Reward and generation length pass both windows. The logprob gap passes from step 2 and fails on step 3 ({opt.comparison.from3.logprob_gap.head_median.toFixed(7)} &gt; {opt.comparison.from3.logprob_gap.highest_allowed.toFixed(7)}, +3.80%). The 0.002 nats on each arm measures initial engine–trainer parity only and cannot establish equivalent updates.</p></div>
       <ProductionHealth />
@@ -166,10 +175,12 @@ export function ReproduceSection() {
   const repro = ft.public_reproduction;
   const checks = repro.anonymous_sha256;
   return (
-    <Section id="reproduce" number="06" label="Reproduce" title="Reproduce the verified public snapshot" subtitle="Separate ft-gemma and opt-gemma checkouts · public Hugging Face artifacts · offline evaluation">
+    <Section id="reproduce" number="06" label="Reproduce" title="Reproduce the verified public artifacts" subtitle="Separate ft-gemma and opt-gemma checkouts · public Hugging Face artifacts · offline evaluation">
       <p className="editorial-intro">The public fork is <ExternalLink href="https://github.com/ShreyanshMisra/halo">ShreyanshMisra/halo</ExternalLink>. The two competition tracks use separate branches and independent checkouts.</p>
       <Command label="Track branch checkouts" text={cloneCommand} />
-      <p className="footnote">Public track branches pending release.</p>
+      <p className="footnote">Both competition branches are public. We verified each from a fresh anonymous GitHub checkout.</p>
+      <p><ExternalLink href="https://github.com/ShreyanshMisra/halo/tree/ft-gemma">ft-gemma</ExternalLink>{" · "}<ExternalLink href="https://github.com/ShreyanshMisra/halo/tree/opt-gemma">opt-gemma</ExternalLink></p>
+      <p className="footnote">From fresh anonymous checkouts, all eight integrated trainer tests passed on CPU, and the optimization replay reproduced the archived timing measurements and failed checks.</p>
       <div className="repro-grid">
         <div>
           <h3>Optimization · halo-opt</h3>
@@ -177,7 +188,13 @@ export function ReproduceSection() {
           <Command label="Offline optimization replay" text={opt.replay} />
           <details className="evidence-details"><summary>Live training and offline metrics regeneration</summary><p>Live training uses a prepared eight-H200 node per arm and paid services. The direct node path has only been dry-run. Provide credentials through the environment and keep them out of the checkout.</p><Command label="Prepared node · paid services" text="python infra/hf_runner.py node --arm head --live" /><Command label="Regenerate both archived measurement windows" text={metricsCommand} /></details>
           <h3 className="subheading">Post-training · halo-ft</h3>
-          <div className="regrade-evidence"><Status>Prior public snapshot · verified</Status><p>The verified public snapshot passed {checks.passed}/{checks.passed + checks.mismatches} SHA-256 checks with <code>HF_TOKEN=""</code>: {checks.model.files} model files, {checks.dataset.files} dataset files and {checks.trajectories.files} trajectory files.</p></div>
+          <div className="regrade-evidence"><Status>Public artifacts · verified</Status><p>Anonymous downloads with <code>HF_TOKEN=""</code> matched all {checks.passed} SHA-256 entries across the three public repositories. The 378-episode offline CPU regrade reproduced the saved report byte for byte.</p></div>
+          <div className="table-wrap"><table><thead><tr><th>Repository</th><th>Verified files</th><th>SHA-256 mismatches</th></tr></thead><tbody>
+            <tr><td>Model and adapters</td><td>{checks.model.files}/{checks.model.files}</td><td>0</td></tr>
+            <tr><td>Tasks and evaluation episodes</td><td>{checks.dataset.files}/{checks.dataset.files}</td><td>0</td></tr>
+            <tr><td>Agent trajectories</td><td>{checks.trajectories.files}/{checks.trajectories.files}</td><td>0</td></tr>
+            <tr><td><strong>Total</strong></td><td><strong>{checks.passed}/{checks.model.files + checks.dataset.files + checks.trajectories.files}</strong></td><td><strong>{checks.mismatches}</strong></td></tr>
+          </tbody></table></div>
           <p>Use a disposable <code>public.ecr.aws/whitecircle/halo:hopper-1.3.0</code> container with no credentials or sensitive mounts. Plain subprocess mode executes generated code. Use a fresh output directory each time.</p>
           <Command label="Offline CPU regrade · 378 episodes" text={repro.offline_regrade} />
           <p>The saved 378-episode report matched byte for byte. Mount the task dataset’s <code>episodes/</code> directory read-only at <code>/episodes</code> and disable networking.</p>
@@ -189,8 +206,9 @@ export function ReproduceSection() {
         <div>
           <h3>Public artifacts</h3>
           <div className="artifact-links">{Object.entries(ft.hub_artifacts).map(([name, href]) => <ExternalLink key={name} href={href}><span><small className="artifact-label">{name}</small>{href.replace("https://huggingface.co/", "")}</span></ExternalLink>)}</div>
-          <div className="table-wrap"><table><thead><tr><th>Artifact</th><th>Pinned revision</th></tr></thead><tbody>{(["model", "dataset", "trajectories"] as const).map((key) => <tr key={key}><td>{key}</td><td><code>{checks[key].revision}</code></td></tr>)}</tbody></table></div>
-          <p className="footnote">The public trajectory archive contains project-scoped Claude Code and Codex sessions. Its scope manifest records session counts and sanitization coverage. Conversation files are excluded from this website.</p>
+          <details className="evidence-details"><summary>Verified publication revisions</summary><div className="table-wrap"><table><thead><tr><th>Repository</th><th>Verified revision</th></tr></thead><tbody>{publicationRevisions.map((item) => <tr key={item.name}><td>{item.name}</td><td><ExternalLink href={item.href}><code>{item.revision}</code></ExternalLink></td></tr>)}</tbody></table></div><p className="footnote">Reproduction commands retain their earlier immutable artifact revisions. Publication updates changed documentation, checksum manifests and the trajectory archive; adapter weights, training data and evaluation episodes are unchanged.</p></details>
+          <p>The public archive contains 17 project-scoped coding-agent sessions and 3,210 events across both competition tracks. Eleven Codex sessions contributed 2,703 events and six Claude Code sessions contributed 507. Gemini was used for planning and review. The archive excludes tool payloads, internal records and unrelated sessions.</p>
+          <p>This is a selected development snapshot through candidate preparation. Its scope manifest documents the included sessions and sanitization coverage.</p>
           <details className="evidence-details">
             <summary>Retraining from a clean checkout</summary>
             <p>The released adapters came from custom PyTorch/PEFT loops with SGLang rollouts in Stage 2. Update logic was then moved into Halo’s integrated <code>SpecGateSFTTrainer</code> and <code>SpecGateGRPOTrainer</code> without changing published weights. CPU tests compare small models, gradients, adapter updates, 654 rewards, and 764 paired capability outcomes; they do not establish distributed GPU equivalence.</p>

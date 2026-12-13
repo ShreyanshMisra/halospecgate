@@ -11,6 +11,7 @@ import {
   filterEpisodes,
   ft,
   opt,
+  upperBoundCheck,
   verifiedBundle,
 } from "./evidence";
 
@@ -34,6 +35,19 @@ describe("Verified report rules", () => {
     expect(opt.comparison.from2.workload.pass).toBe(false);
     expect(opt.comparison.from3.workload.pass).toBe(false);
     expect(opt.comparison.from3.logprob_gap.pass).toBe(false);
+  });
+  it("uses measured logprob-gap operators and the actual Step 3 miss size", () => {
+    const from2 = opt.comparison.from2.logprob_gap;
+    const check2 = upperBoundCheck(from2.head_median, from2.highest_allowed);
+    expect(`${from2.head_median.toFixed(7)} ${check2.operator} ${from2.highest_allowed.toFixed(7)}`).toBe("0.0018255 ≤ 0.0018660");
+    expect(check2.pass).toBe(true);
+    expect(check2.excessPct).toBeNull();
+
+    const from3 = opt.comparison.from3.logprob_gap;
+    const check3 = upperBoundCheck(from3.head_median, from3.highest_allowed);
+    expect(`${from3.head_median.toFixed(7)} ${check3.operator} ${from3.highest_allowed.toFixed(7)}`).toBe("0.0021941 > 0.0021138");
+    expect(check3.pass).toBe(false);
+    expect(check3.excessPct?.toFixed(2)).toBe("3.80");
   });
   it("converts sampling_mean fractions to the stated percentages once", () => {
     expect((opt.production.base.sampling_mean.is_ratio_extreme_frac * 100).toFixed(5)).toBe("0.01948");
@@ -74,13 +88,15 @@ describe("Verified report rules", () => {
     expect(replay.active_only_with_observed_tiers).toBe(16);
     expect(replay.active_clean).toBe(21);
   });
-  it("keeps the 621/621 result explicitly tied to anonymous prior snapshot data", () => {
+  it("keeps the 621/621 anonymous public-artifact verification counts unchanged", () => {
     const checks = ft.public_reproduction.anonymous_sha256;
     expect(checks.passed).toBe(621);
     expect(checks.mismatches).toBe(0);
     expect(checks.anonymous).toBe(true);
     expect(ft.public_reproduction.smoke_command).not.toContain("--local-files-only");
     expect(ft.public_reproduction.eval_command).toContain('HF_TOKEN=""');
+    expect(ft.public_reproduction.eval_command).toContain("--adapter-revision 549d5230449bbe18ab6448d7c83381f9c4746596");
+    expect(ft.public_reproduction.smoke_command).toContain("--adapter-revision 549d5230449bbe18ab6448d7c83381f9c4746596");
   });
   it("combines 30 demos and nine curated records without inventing verdicts", () => {
     expect(allEpisodes).toHaveLength(39);

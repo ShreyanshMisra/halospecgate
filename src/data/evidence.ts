@@ -39,6 +39,31 @@ export const cohortName = (key: string) => cohortNames[key] ?? "Saved cohort";
 export const pct = (value: number, digits = 1) => `${(value * 100).toFixed(digits)}%`;
 export const count = (rate: number, n: number) => `${Math.round(rate * n)}/${n}`;
 export const score = (value: number, episodes: number) => `${value}/${episodes}`;
+export function upperBoundCheck(value: number, highestAllowed: number) {
+  const pass = value <= highestAllowed;
+  return {
+    pass,
+    operator: pass ? "≤" : ">",
+    excessPct: pass ? null : ((value - highestAllowed) / highestAllowed) * 100,
+  };
+}
+export const publicationRevisions = [
+  {
+    name: "Model and adapters",
+    revision: "095935f6684d3b319b50781dcdb47e5b0b7ebb0f",
+    href: `${ft.hub_artifacts.model}/tree/095935f6684d3b319b50781dcdb47e5b0b7ebb0f`,
+  },
+  {
+    name: "Tasks and evaluation episodes",
+    revision: "c8c5d8fb868f8b6578790a96961d08bf77504cbf",
+    href: `${ft.hub_artifacts.dataset}/tree/c8c5d8fb868f8b6578790a96961d08bf77504cbf`,
+  },
+  {
+    name: "Agent trajectories",
+    revision: "391a769a00c774bbb368f048d4ce90ce6baf31c0",
+    href: `${ft.hub_artifacts.trajectories}/tree/391a769a00c774bbb368f048d4ce90ce6baf31c0`,
+  },
+] as const;
 
 export function isCuratedEpisode(episode: Episode): episode is CuratedEpisode {
   return "messages" in episode;
